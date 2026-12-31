@@ -27,6 +27,7 @@ import {
   Sun,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useThemeStore } from "@/stores/theme";
 
 const NAV_LINKS = [
   { href: "/", labelKey: "common.home" },
@@ -46,7 +47,7 @@ export function Navbar({ locale }: { locale: string }) {
   const pathname = usePathname();
   const t = useTranslations("common");
 
-  const [dark, setDark] = React.useState(false);
+  const { theme, toggleTheme } = useThemeStore();
 
   const count = 0;
 
@@ -68,11 +69,11 @@ export function Navbar({ locale }: { locale: string }) {
             </span>
           </Link>
           <button
-            onClick={() => setDark((d) => !d)}
+            onClick={toggleTheme}
             className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 transition-colors"
             aria-label="Toggle theme"
           >
-            {dark ? (
+            {theme === "dark" ? (
               <Sun className="w-5 h-5" />
             ) : (
               <Moon className="w-5 h-5" />
