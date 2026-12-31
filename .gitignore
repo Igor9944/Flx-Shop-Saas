@@ -1,0 +1,4 @@
+# Exclusions ajoutées par OSBORN
+.env
+.env.*
+!.env.example
