@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestPaymentAdapter } from "./test-adapter";
 import type { PaymentProviderConfig } from "./adapter";
 
@@ -12,6 +12,17 @@ const config: PaymentProviderConfig = {
 
 describe("TestPaymentAdapter", () => {
   const adapter = new TestPaymentAdapter(config);
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("cannot be created in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    expect(() => new TestPaymentAdapter(config)).toThrow(
+      "TestPaymentAdapter cannot be used in production."
+    );
+  });
 
   it("is clearly identified as test mode", () => {
     expect(adapter.isTestMode()).toBe(true);

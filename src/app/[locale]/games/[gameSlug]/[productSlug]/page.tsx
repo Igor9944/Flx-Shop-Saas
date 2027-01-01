@@ -4,41 +4,28 @@
  */
 import { getTranslations } from "@/i18n/server";
 import Link from "next/link";
-import { ArrowRight, ShoppingCart, Gamepad2, ShieldCheck, Truck, Clock } from "lucide-react";
-
-const PRODUCT = {
-  id: "ff-1",
-  gameSlug: "free-fire",
-  productSlug: "free-fire-319-diamonds",
-  name: "Free Fire - 319 Diamants",
-  nameEn: "Free Fire - 319 Diamonds",
-  description:
-    "Rechargez votre compte Free Fire avec 319 diamants. Livraison instantanée après confirmation du paiement.",
-  descriptionEn:
-    "Top up your Free Fire account with 319 diamonds. Instant delivery after payment confirmation.",
-  price: 2500,
-  currency: "XOF",
-  image: "https://images.unsplash.com/photo-1613304395313-50ef1e996f8f?w=800&h=600&fit=crop",
-  category: "Rechargement",
-  categoryEn: "Top-up",
-  platform: "Mobile",
-  region: "Monde",
-  delivery: "Instantanée",
-  deliveryEn: "Instant",
-  stock: 999,
-};
+import Image from "next/image";
+import {
+  ChevronLeft,
+  Gamepad2,
+  ShieldCheck,
+  Clock,
+  Zap,
+  Mail,
+  Lock,
+} from "lucide-react";
+import { notFound } from "next/navigation";
+import { AddToCartForm } from "@/components/checkout/add-to-cart-form";
+import { ProductCard } from "@/components/ui/product-card";
+import { CATALOG, getGame, getProduct } from "@/lib/catalog";
 
 export async function generateStaticParams() {
-  const productSlugs = [
-    "free-fire-319-diamonds",
-    "free-fire-520-diamonds",
-    "free-fire-1060-diamonds",
-    "free-fire-2180-diamonds",
-  ];
-  return productSlugs.flatMap((slug) => [
-    { locale: "fr", gameSlug: "free-fire", productSlug: slug },
-    { locale: "en", gameSlug: "free-fire", productSlug: slug },
-  ]);
+  return CATALOG.flatMap((game) =>
+    game.products.flatMap((product) => [
+      { locale: "fr", gameSlug: game.slug, productSlug: product.slug },
+      { locale: "en", gameSlug: game.slug, productSlug: product.slug },
+    ])
+  );
 }
 
 export default async function ProductDetailPage({
@@ -46,174 +33,255 @@ export default async function ProductDetailPage({
 }: {
   params: Promise<{ locale: string; gameSlug: string; productSlug: string }>;
 }) {
-  const { locale } = await params;
+  const { locale, gameSlug, productSlug } = await params;
   const t = await getTranslations(locale);
   const isFr = locale === "fr";
+  const game = getGame(gameSlug);
+  const product = getProduct(gameSlug, productSlug);
+
+  if (!game || !product) {
+    notFound();
+  }
+
+  const relatedProducts = game.products
+    .filter((item) => item.id !== product.id)
+    .slice(0, 4);
 
   return (
-    <main className="flex-1 max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      <div className="mb-8 flex items-center gap-2">
+    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+      >
         <Link
-          href="/games"
-          className="text-sm text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+          href={`/${locale}/games`}
+          className="inline-flex items-center gap-1 font-medium hover:text-foreground transition-colors"
         >
-          <ArrowRight className="w-4 h-4 mr-1 rotate-180" />
+          <ChevronLeft className="h-4 w-4" />
           {t("common.games")}
         </Link>
-        <span className="text-sm text-slate-400">/</span>
+        <span>/</span>
         <Link
-          href={`/games/${PRODUCT.gameSlug}`}
-          className="text-sm text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+          href={`/${locale}/games/${product.gameSlug}`}
+          className="hover:text-foreground transition-colors"
         >
-          Free Fire
+          {isFr ? game.name : game.nameEn}
         </Link>
-        <span className="text-sm text-slate-400">/</span>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">
-          {isFr ? PRODUCT.name : PRODUCT.nameEn}
-        </h1>
-      </div>
+        <span>/</span>
+        <span className="truncate font-semibold text-foreground">
+          {isFr ? product.name : product.nameEn}
+        </span>
+      </nav>
 
-      <div className="grid lg:grid-cols-12 gap-8">
-        {/* Product Image */}
-        <div className="lg:col-span-6 space-y-4">
-          <div className="relative aspect-square rounded-xl overflow-hidden border border-border shadow-sm">
-            <img
-              src={PRODUCT.image}
-              alt={PRODUCT.name}
-              className="w-full h-full object-cover"
+      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(360px,0.8fr)] lg:gap-8">
+        <div className="space-y-5">
+          <div className="relative aspect-[16/9] overflow-hidden rounded-2xl border border-border bg-slate-950 shadow-sm">
+            <Image
+              src={product.image}
+              alt={`${isFr ? game.name : game.nameEn} — ${isFr ? product.name : product.nameEn}`}
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 58vw"
+              className="object-cover"
             />
-            <div className="absolute top-3 left-3 flex items-center gap-1 px-2 py-1 rounded-md bg-black/60 text-xs text-white font-medium">
-              <Gamepad2 className="w-3 h-3" />
-              <span>{PRODUCT.platform}</span>
+            <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 bg-gradient-to-b from-slate-950/65 to-transparent p-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
+                <Gamepad2 className="h-3.5 w-3.5 text-sky-300" />
+                {isFr ? game.name : game.nameEn}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-slate-950/60 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
+                {product.deliveryType === "EMAIL_CODE" ? (
+                  <Mail className="h-3.5 w-3.5 text-sky-300" />
+                ) : (
+                  <Zap className="h-3.5 w-3.5 text-sky-300" />
+                )}
+                {product.deliveryType === "EMAIL_CODE"
+                  ? isFr
+                    ? "Code e-mail"
+                    : "Email code"
+                  : isFr
+                    ? "Recharge directe"
+                    : "Direct top-up"}
+              </span>
             </div>
           </div>
-          <div className="flex gap-2 overflow-x-auto pb-2">
-            {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="w-16 h-16 rounded-lg border border-border bg-slate-50 flex-shrink-0 hover:border-orange-500 transition-colors cursor-pointer"
+
+          <article className="fs-card p-5 sm:p-6">
+            <h2 className="mb-2 text-lg font-bold text-foreground">
+              {isFr ? `À propos de ${product.name}` : `About ${product.nameEn}`}
+            </h2>
+            <p className="text-sm leading-6 text-muted-foreground">
+              {isFr ? product.description : product.descriptionEn}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <span className="fs-badge bg-muted/50 text-xs text-muted-foreground">
+                <Gamepad2 className="h-3.5 w-3.5" />
+                {game.platform}
+              </span>
+              <span className="fs-badge bg-muted/50 text-xs text-muted-foreground">
+                <Clock className="h-3.5 w-3.5" />
+                {isFr ? product.delivery : product.deliveryEn}
+              </span>
+              <span className="fs-badge bg-emerald-50 text-xs text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                <Lock className="h-3.5 w-3.5" />
+                {isFr ? "Sans mot de passe" : "No password"}
+              </span>
+            </div>
+          </article>
+
+          <article className="fs-card p-5 sm:p-6">
+            <h2 className="mb-4 text-lg font-bold text-foreground">
+              {isFr ? "Comment ça marche" : "How it works"}
+            </h2>
+            <ol className="grid gap-4 sm:grid-cols-3">
+              {[
+                isFr ? "Saisis ton UID joueur" : "Enter your player UID",
+                isFr ? "Vérifie le compte" : "Verify the account",
+                isFr ? "Confirme et ajoute au panier" : "Confirm and add to cart",
+              ].map((step, index) => (
+                <li key={step} className="flex items-start gap-3 text-sm">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-700 dark:bg-blue-500/15 dark:text-sky-300">
+                    {index + 1}
+                  </span>
+                  <span className="pt-1 font-medium text-foreground">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </article>
+
+          <div
+            role="note"
+            className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 text-sm text-blue-950 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-100"
+          >
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-sky-400" />
+            <p>
+              {isFr
+                ? "Produit de démonstration : aucun achat réel n’est traité. Le prix, le stock et le délai restent indicatifs."
+                : "Demo product: no real purchase is processed. Price, stock, and delivery time are indicative."}
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-5 lg:sticky lg:top-24">
+          <div className="fs-card p-5 sm:p-6">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-700 dark:bg-blue-500/15 dark:text-sky-300">
+                {isFr ? product.category : product.categoryEn}
+              </span>
+              <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                {isFr ? game.region : game.regionEn}
+              </span>
+            </div>
+
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              {isFr ? product.name : product.nameEn}
+            </h1>
+
+            <div className="my-4 flex items-baseline gap-2 border-b border-border pb-4">
+              <span className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                {product.price.toLocaleString(isFr ? "fr-FR" : "en-US")}
+              </span>
+              <span className="font-semibold text-muted-foreground">{product.currency}</span>
+              <span className="ml-auto text-xs font-medium text-muted-foreground">
+                {isFr ? "Prix indicatif" : "Indicative price"}
+              </span>
+            </div>
+
+            <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
+              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <span>
+                {isFr
+                  ? `Livraison : ${product.delivery}`
+                  : `Delivery: ${product.deliveryEn}`}
+              </span>
+            </div>
+
+            <h2 className="mb-3 text-base font-bold text-foreground">
+              {product.deliveryType === "EMAIL_CODE"
+                ? isFr
+                  ? "Informations de livraison"
+                  : "Delivery details"
+                : isFr
+                  ? "Identification du compte joueur"
+                  : "Player account identification"}
+            </h2>
+            <AddToCartForm
+              product={product}
+              locale={locale}
+              labels={{
+                playerId: t("checkout.playerId"),
+                playerIdPlaceholder: t("checkout.playerIdPlaceholder"),
+                username: t("checkout.gameUsername"),
+                usernamePlaceholder: t("checkout.gameUsernamePlaceholder"),
+                server: t("checkout.server"),
+                serverPlaceholder: t("checkout.serverPlaceholder"),
+                addToCart: t("common.addToCart"),
+                lookup: {
+                  verify: t("checkout.lookupVerify"),
+                  verifying: t("checkout.lookupVerifying"),
+                  regionHelp: t("checkout.lookupRegionHelp"),
+                  confirmNickname: t("checkout.lookupConfirmNickname"),
+                  notFound: t("checkout.lookupNotFound"),
+                  unsupportedRegion: t("checkout.lookupUnsupportedRegion"),
+                  invalidInput: t("checkout.lookupInvalidInput"),
+                  authRequired: t("checkout.lookupAuthRequired"),
+                  serviceUnavailable: t("checkout.lookupServiceUnavailable"),
+                  failed: t("checkout.lookupFailed"),
+                },
+              }}
+            />
+          </div>
+
+          <div className="flex items-start gap-3 rounded-2xl border border-border bg-muted/40 p-4 text-sm text-muted-foreground">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" />
+            <p>
+              {isFr
+                ? "Ne partage jamais le mot de passe de ton compte de jeu. Seul l’UID est utilisé pour vérifier le compte."
+                : "Never share your game account password. Only your UID is used to verify the account."}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {relatedProducts.length > 0 && (
+        <section className="mt-12 border-t border-border pt-8">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <p className="mb-1 text-xs font-semibold uppercase tracking-[0.16em] text-blue-600 dark:text-sky-400">
+                {isFr ? "À découvrir" : "Explore more"}
+              </p>
+              <h2 className="text-xl font-bold text-foreground sm:text-2xl">
+                {isFr ? `Autres offres ${game.name}` : `More ${game.nameEn} offers`}
+              </h2>
+            </div>
+            <Link
+              href={`/${locale}/games/${game.slug}`}
+              className="hidden items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-800 dark:text-sky-300 dark:hover:text-sky-200 sm:inline-flex"
+            >
+              {isFr ? "Voir tout" : "View all"}
+              <ChevronLeft className="h-4 w-4 rotate-180" />
+            </Link>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {relatedProducts.map((relatedProduct) => (
+              <ProductCard
+                key={relatedProduct.id}
+                id={relatedProduct.id}
+                name={relatedProduct.name}
+                nameEn={relatedProduct.nameEn}
+                price={relatedProduct.price}
+                currency={relatedProduct.currency}
+                image={relatedProduct.image}
+                gameSlug={relatedProduct.gameSlug}
+                productSlug={relatedProduct.slug}
+                locale={locale}
+                isPopular={relatedProduct.popular}
+                deliveryType={relatedProduct.deliveryType}
               />
             ))}
           </div>
-        </div>
-
-        {/* Product Info & Purchase */}
-        <div className="lg:col-span-6 space-y-6">
-          <div className="space-y-3">
-            <div className="flex items-center gap-1 text-xs text-orange-500 font-semibold mb-1">
-              <span>{isFr ? PRODUCT.category : PRODUCT.categoryEn}</span>
-            </div>
-            <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-2">
-              {isFr ? PRODUCT.name : PRODUCT.nameEn}
-            </h1>
-            <div className="flex items-baseline gap-1">
-              <span className="text-3xl font-bold text-slate-900 dark:text-slate-100">
-                {PRODUCT.price}
-              </span>
-              <span className="text-lg font-medium text-slate-500">{PRODUCT.currency}</span>
-            </div>
-            <div className="flex items-center gap-2 px-2 py-1 rounded-full bg-green-50 text-green-700 text-xs font-medium border border-green-100">
-              <span className="w-2 h-2 rounded-full bg-green-500" />
-              <span>En stock ({PRODUCT.stock} disponibles)</span>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-border shadow-sm">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">
-              {t("catalog.description")}
-            </h3>
-            <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
-              {isFr ? PRODUCT.description : PRODUCT.descriptionEn}
-            </p>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-border shadow-sm">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">
-              Détails de livraison
-            </h3>
-            <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <Clock className="w-5 h-5 text-slate-400" />
-                <div>
-                  <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    {t("checkout.delivery")}
-                  </div>
-                  <div className="text-sm text-slate-500">
-                    {isFr ? PRODUCT.delivery : PRODUCT.deliveryEn}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <ShieldCheck className="w-5 h-5 text-slate-400" />
-                <div>
-                  <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    Paiement sécurisé
-                  </div>
-                  <div className="text-sm text-slate-500">
-                    Confirmation serveur avant livraison
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Truck className="w-5 h-5 text-slate-400" />
-                <div>
-                  <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    Livraison
-                  </div>
-                  <div className="text-sm text-slate-500">
-                    Code délivré par email et dans votre compte
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <form className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                {t("checkout.playerId")}
-              </label>
-              <input
-                type="text"
-                className="w-full px-3 py-2.5 text-base text-slate-900 bg-transparent border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 focus:outline-none dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-                placeholder={t("checkout.playerIdPlaceholder")}
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                {t("checkout.gameUsername")}
-              </label>
-              <input
-                type="text"
-                className="w-full px-3 py-2.5 text-base text-slate-900 bg-transparent border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 focus:outline-none dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-                placeholder={t("checkout.gameUsernamePlaceholder")}
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">
-                {t("checkout.server")}
-              </label>
-              <select
-                className="w-full px-3 py-2.5 text-base text-slate-900 bg-transparent border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 focus:outline-none dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-              >
-                <option>{t("checkout.serverPlaceholder")}</option>
-                <option>Serveur 1</option>
-                <option>Serveur 2</option>
-                <option>Serveur 3</option>
-              </select>
-            </div>
-            <button
-              type="submit"
-              className="w-full flex justify-center py-4 px-6 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-orange-500 transition-colors"
-            >
-              <ShoppingCart className="w-5 h-5 mr-2" />
-              {t("checkout.buyNow")}
-            </button>
-          </form>
-        </div>
-      </div>
+        </section>
+      )}
     </main>
   );
 }

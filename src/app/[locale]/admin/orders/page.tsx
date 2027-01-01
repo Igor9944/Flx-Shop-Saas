@@ -4,12 +4,21 @@
  */
 import { getTranslations } from "@/i18n/server";
 import Link from "next/link";
-import { ArrowRight, Package, Clock, CheckCircle, XCircle } from "lucide-react";
+import { ArrowRight, Clock, CheckCircle2 } from "lucide-react";
+
+const STATUS_BADGE = {
+  completed:
+    "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30",
+  processing:
+    "bg-blue-50 text-blue-700 ring-1 ring-blue-200 dark:bg-blue-500/15 dark:text-sky-300 dark:ring-blue-500/30",
+  pending:
+    "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30",
+} as const;
 
 const ORDERS = [
-  { id: "FLEX-1001", status: "completed", customer: "client@exemple.tg", total: 12500, icon: CheckCircle, iconClass: "text-green-500" },
-  { id: "FLEX-1002", status: "processing", customer: "user@exemple.tg", total: 4500, icon: Clock, iconClass: "text-orange-500" },
-  { id: "FLEX-1003", status: "pending", customer: "user2@exemple.tg", total: 2500, icon: Clock, iconClass: "text-yellow-500" },
+  { id: "FLEX-1001", status: "completed" as const, customer: "client@exemple.tg", total: 7500 },
+  { id: "FLEX-1002", status: "processing" as const, customer: "user@exemple.tg", total: 4500 },
+  { id: "FLEX-1003", status: "pending" as const, customer: "user2@exemple.tg", total: 2500 },
 ];
 
 export async function generateStaticParams() {
@@ -25,84 +34,83 @@ export default async function AdminOrdersPage({
   const t = await getTranslations(locale);
   const isFr = locale === "fr";
 
+  const statusLabel = (status: keyof typeof STATUS_BADGE) => {
+    if (status === "completed") return isFr ? "Livrée" : "Delivered";
+    if (status === "processing") return isFr ? "En traitement" : "Processing";
+    return isFr ? "En attente" : "Pending";
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl font-bold text-foreground">
           {t("admin.ordersTitle")}
         </h2>
         <Link
-          href="/games"
-          className="text-sm font-medium text-orange-600 hover:text-orange-500 dark:text-orange-400 flex items-center gap-1"
+          href={`/${locale}/games`}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-blue-600 hover:underline dark:text-sky-400"
         >
-          Nouvelle commande <ArrowRight className="w-4 h-4" />
+          {isFr ? "Voir le catalogue" : "View catalog"}
+          <ArrowRight className="h-4 w-4" />
         </Link>
       </div>
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-border shadow-sm overflow-hidden">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-border">
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("admin.orders")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                Client
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("admin.payments")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400 text-right">
-                {t("common.total")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("common.action")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {ORDERS.map((order) => (
-              <tr key={order.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
-                <td className="px-6 py-4">
-                  <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{order.id}</div>
-                </td>
-                <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">
-                  {order.customer}
-                </td>
-                <td className="px-6 py-4">
-                  <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${order.iconClass} bg-${order.iconClass.replace("text-", "")}-100`}>
-                    {isFr
-                      ? order.status === "completed"
-                          ? "Livrée"
-                          : order.status === "processing"
-                          ? "En traitement"
-                          : "En attente"
-                      : order.status === "completed"
-                          ? "Delivered"
-                          : order.status === "processing"
-                          ? "Processing"
-                          : "Pending"}
-                  </span>
-                </td>
-                <td className="px-6 py-4 text-sm font-medium text-slate-900 dark:text-slate-100 text-right">
-                  {order.total} XOF
-                </td>
-                <td className="px-6 py-4">
-                  <Link
-                    href={`/orders/${order.id}`}
-                    className="text-sm font-medium text-orange-600 hover:text-orange-500 dark:text-orange-400 hover:underline"
-                  >
-                    {t("orders.viewDetails")}
-                  </Link>
-                </td>
+
+      <div className="fs-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-border bg-muted/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <th className="px-6 py-3.5">{isFr ? "Référence" : "Reference"}</th>
+                <th className="px-6 py-3.5">Client</th>
+                <th className="px-6 py-3.5">{t("common.status")}</th>
+                <th className="px-6 py-3.5 text-right">{t("common.total")}</th>
+                <th className="px-6 py-3.5 text-right">{t("common.action")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border text-sm">
+              {ORDERS.map((order) => (
+                <tr key={order.id} className="transition-colors hover:bg-muted/40">
+                  <td className="px-6 py-4 font-mono font-semibold text-foreground">
+                    {order.id}
+                  </td>
+                  <td className="px-6 py-4 text-muted-foreground">
+                    {order.customer}
+                  </td>
+                  <td className="px-6 py-4">
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_BADGE[order.status]}`}
+                    >
+                      {order.status === "completed" ? (
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                      ) : (
+                        <Clock className="h-3.5 w-3.5" />
+                      )}
+                      {statusLabel(order.status)}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-right font-bold text-foreground">
+                    {order.total.toLocaleString(isFr ? "fr-FR" : "en-US")} XOF
+                  </td>
+                  <td className="px-6 py-4 text-right">
+                    <Link
+                      href={`/${locale}/orders/${order.id}`}
+                      className="font-semibold text-blue-600 hover:underline dark:text-sky-400"
+                    >
+                      {t("orders.viewDetails")}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div className="text-sm text-slate-500 dark:text-slate-400">
-        Données de démonstration. Les commandes réelles proviennent de la table
-        `orders` via les actions serveur une fois Supabase configuré.
-      </div>
+
+      <p className="text-xs text-muted-foreground">
+        {isFr
+          ? "Données de démonstration. Les commandes réelles proviennent de la table `orders` une fois Supabase configuré."
+          : "Demo data. Real orders are loaded from the `orders` table once Supabase is configured."}
+      </p>
     </div>
   );
 }

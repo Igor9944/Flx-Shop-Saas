@@ -23,8 +23,8 @@ describe("FreeFireLookupAdapter", () => {
     vi.unstubAllGlobals();
   });
 
-  describe("test mode (no API key)", () => {
-    it("is clearly identified as test mode and returns no nickname", async () => {
+  describe("configuration and input validation", () => {
+    it("does not claim a lookup succeeded when the API key is missing", async () => {
       const adapter = new FreeFireLookupAdapter(config());
       expect(adapter.isTestMode()).toBe(true);
 
@@ -32,15 +32,20 @@ describe("FreeFireLookupAdapter", () => {
       expect(result.found).toBe(false);
       expect(result.confirmed).toBe(false);
       expect(result.nickname).toBe("");
-      expect(result.uid).toBe("123456789");
-      expect(result.game).toBe("free-fire");
-      expect(result.providerReference).toBe("test_lookup_123456789");
+      expect(result.error).toBe("not_configured");
     });
 
-    it("never invents a nickname for unverified UIDs", async () => {
-      const adapter = new FreeFireLookupAdapter(config());
-      const result = await adapter.lookup("999", "free-fire");
-      expect(result.nickname).toBe("");
+    it("rejects missing or undocumented regions without making an API request", async () => {
+      const fetchMock = vi.fn();
+      globalThis.fetch = fetchMock as unknown as typeof globalThis.fetch;
+      const adapter = new FreeFireLookupAdapter(config({ apiKey: "key" }));
+
+      const missingRegion = await adapter.lookup("123456789", "free-fire");
+      const togoRegion = await adapter.lookup("123456789", "free-fire", "TG");
+
+      expect(missingRegion.error).toBe("unsupported_region");
+      expect(togoRegion.error).toBe("unsupported_region");
+      expect(fetchMock).not.toHaveBeenCalled();
     });
   });
 
@@ -56,51 +61,123 @@ describe("FreeFireLookupAdapter", () => {
       globalThis.fetch = originalFetch;
     });
 
-    it("verifies a UID against the external API and returns the nickname", async () => {
-      const adapter = new FreeFireLookupAdapter(config({ apiKey: "sk_live_123" }));
+    it("uses the documented endpoint and validates the returned player identity", async () => {
+      const adapter = new FreeFireLookupAdapter(config({ apiKey: "api-key" }));
       fetchMock.mockResolvedValueOnce(
-        new Response(JSON.stringify({ found: true, nickname: "PlayerOne", server: "BR", reference: "ref_1" }), { status: 200 })
+        new Response(
+          JSON.stringify({
+            basicInfo: {
+              accountId: "123456789",
+              nickname: " PlayerOne ",
+              region: "BR",
+            },
+          }),
+          { status: 200 }
+        )
       );
 
       const result = await adapter.lookup("123456789", "free-fire", "BR");
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
       const [url] = fetchMock.mock.calls[0];
-      expect(url.toString()).toContain("uid=123456789");
-      expect(url.toString()).toContain("server=BR");
-
+      const requestUrl = new URL(String(url));
+      expect(requestUrl.origin + requestUrl.pathname).toBe(
+        "https://ff-lookup.example.test/freefireinfo/bhau"
+      );
+      expect(requestUrl.searchParams.get("uid")).toBe("123456789");
+      expect(requestUrl.searchParams.get("region")).toBe("BR");
+      expect(requestUrl.searchParams.get("key")).toBe("api-key");
       expect(result.found).toBe(true);
-      expect(result.confirmed).toBe(true);
+      expect(result.confirmed).toBe(false);
       expect(result.nickname).toBe("PlayerOne");
       expect(result.server).toBe("BR");
-      expect(result.providerReference).toBe("ref_1");
     });
 
-    it("returns found=false when the API does not confirm the UID", async () => {
-      const adapter = new FreeFireLookupAdapter(config({ apiKey: "sk_live_123" }));
-      fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ found: false }), { status: 200 }));
+    it("classifies an unknown UID using the documented error_code field", async () => {
+      const adapter = new FreeFireLookupAdapter(config({ apiKey: "key" }));
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: "Player not found. Check the UID and Region.",
+            error_code: "NOT_FOUND",
+          }),
+          { status: 404 }
+        )
+      );
 
-      const result = await adapter.lookup("000", "free-fire");
+      const result = await adapter.lookup("123456789", "free-fire", "BR");
       expect(result.found).toBe(false);
       expect(result.nickname).toBe("");
+      expect(result.error).toBe("not_found");
     });
 
-    it("returns found=false on non-ok responses", async () => {
-      const adapter = new FreeFireLookupAdapter(config({ apiKey: "sk_live_123" }));
-      fetchMock.mockResolvedValueOnce(new Response("Not Found", { status: 404 }));
+    it("rejects a response for a different UID or region, or without a region", async () => {
+      const adapter = new FreeFireLookupAdapter(config({ apiKey: "key" }));
+      fetchMock
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              basicInfo: { accountId: "999999999", nickname: "PlayerOne", region: "BR" },
+            }),
+            { status: 200 }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              basicInfo: { accountId: "123456789", nickname: "PlayerOne", region: "ID" },
+            }),
+            { status: 200 }
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              basicInfo: { accountId: "123456789", nickname: "PlayerOne" },
+            }),
+            { status: 200 }
+          )
+        );
 
-      const result = await adapter.lookup("000", "free-fire");
+      const wrongUid = await adapter.lookup("123456789", "free-fire", "BR");
+      const wrongRegion = await adapter.lookup("123456789", "free-fire", "BR");
+      const missingRegion = await adapter.lookup("123456789", "free-fire", "BR");
+
+      expect(wrongUid.found).toBe(false);
+      expect(wrongUid.error).toBe("provider_error");
+      expect(wrongRegion.found).toBe(false);
+      expect(wrongRegion.error).toBe("provider_error");
+      expect(missingRegion.found).toBe(false);
+      expect(missingRegion.error).toBe("provider_error");
+    });
+
+    it("returns an explicit provider error for HTTP failures", async () => {
+      const adapter = new FreeFireLookupAdapter(config({ apiKey: "key" }));
+      fetchMock.mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ error: "API unavailable", error_code: "SERVER_DOWN" }),
+          { status: 503 }
+        )
+      );
+
+      const result = await adapter.lookup("123456789", "free-fire", "BR");
       expect(result.found).toBe(false);
-      expect(result.nickname).toBe("");
+      expect(result.error).toBe("provider_error");
     });
 
-    it("returns found=false on network errors instead of throwing", async () => {
-      const adapter = new FreeFireLookupAdapter(config({ apiKey: "sk_live_123" }));
-      fetchMock.mockRejectedValueOnce(new TypeError("network down"));
+    it("returns an explicit provider error on malformed JSON and network errors", async () => {
+      const adapter = new FreeFireLookupAdapter(config({ apiKey: "key" }));
+      fetchMock
+        .mockResolvedValueOnce(new Response("{not-json", { status: 200 }))
+        .mockRejectedValueOnce(new TypeError("network down"));
 
-      const result = await adapter.lookup("000", "free-fire");
-      expect(result.found).toBe(false);
-      expect(result.confirmed).toBe(false);
+      const malformed = await adapter.lookup("123456789", "free-fire", "BR");
+      const networkError = await adapter.lookup("123456789", "free-fire", "BR");
+
+      expect(malformed.error).toBe("provider_error");
+      expect(networkError.error).toBe("provider_error");
+      expect(networkError.confirmed).toBe(false);
     });
+
   });
 });

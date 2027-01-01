@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="600" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1228"/>
+      <stop offset="50%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="62%" cy="38%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.45"/>
+      <stop offset="50%" stop-color="#6366F1" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0B1228" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#glow)"/>
+  <g opacity="0.2" stroke="#818CF8" stroke-width="1.5">
+    <path d="M0 470L240 240L390 360L620 130L800 260"/>
+    <path d="M0 530L280 310L440 420L670 190L800 320"/>
+  </g>
+  <g transform="translate(505 245)">
+    <polygon points="0,-110 95,-55 95,55 0,110 -95,55 -95,-55" fill="#38BDF8" fill-opacity="0.16" stroke="#7DD3FC" stroke-opacity="0.7" stroke-width="2.5"/>
+    <path d="M-28 -52 L0 44 L28 -52" stroke="#E0F2FE" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+  </g>
+  <text x="52" y="102" fill="#BAE6FD" fill-opacity="0.72" font-family="system-ui, sans-serif" font-size="22" font-weight="700" letter-spacing="6">V-BUCKS &amp; PACKS</text>
+</svg>

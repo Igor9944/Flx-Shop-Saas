@@ -3,13 +3,13 @@
  * Server component (protected by admin layout).
  */
 import { getTranslations } from "@/i18n/server";
-import { ArrowRight, Shield, RefreshCw, AlertCircle } from "lucide-react";
+import { RefreshCw, AlertCircle } from "lucide-react";
 
 const PROVIDERS = [
-  { name: "CinetPay", type: "Paiement", mode: "Test", configured: false },
-  { name: "PayGate", type: "Paiement", mode: "Test", configured: false },
-  { name: "Mixx", type: "Paiement Mobile", mode: "Test", configured: false },
-  { name: "Free Fire Lookup", type: "Référencement joueur", mode: "Test", configured: false },
+  { name: "PayGate Global", typeFr: "Paiement Togo (Flooz / Mixx)", typeEn: "Togo Payment (Flooz / Mixx)", mode: "Sandbox", configured: false },
+  { name: "Mixx by Yas", typeFr: "Paiement Mobile direct", typeEn: "Direct Mobile Money", mode: "Sandbox", configured: false },
+  { name: "CinetPay", typeFr: "Agrégateur paiement", typeEn: "Payment aggregator", mode: "Sandbox", configured: false },
+  { name: "Free Fire Lookup", typeFr: "Vérification UID joueur", typeEn: "Player UID lookup", mode: "Test", configured: false },
 ];
 
 export async function generateStaticParams() {
@@ -27,76 +27,67 @@ export default async function AdminProvidersPage({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+      <h2 className="text-xl font-bold text-foreground">
         {t("admin.providersTitle")}
       </h2>
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-border shadow-sm overflow-hidden">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-border">
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("common.action")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {isFr ? "Fournisseur" : "Provider"}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                Type
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                Mode
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {isFr ? "Configuré" : "Configured"}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {PROVIDERS.map((provider) => (
-              <tr
-                key={provider.name}
-                className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors"
-              >
-                <td className="px-6 py-4">
-                  <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
-                    {provider.name}
-                  </div>
-                </td>
-                <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">
-                  {provider.type}
-                </td>
-                <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">
-                  {provider.mode}
-                </td>
-                <td className="px-6 py-4">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium text-amber-500 bg-amber-100 dark:bg-amber-900/20">
-                    <RefreshCw className="w-3 h-3 shrink-0" />
-                    {isFr ? "Test — non connecté" : "Test — not connected"}
-                  </span>
-                </td>
-                <td className="px-6 py-4">
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {isFr ? "Non configuré" : "Not configured"}
-                  </span>
-                </td>
+
+      <div className="fs-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-border bg-muted/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <th className="px-6 py-3.5">{isFr ? "Fournisseur" : "Provider"}</th>
+                <th className="px-6 py-3.5">Type</th>
+                <th className="px-6 py-3.5">Mode</th>
+                <th className="px-6 py-3.5">{isFr ? "Connexion" : "Connection"}</th>
+                <th className="px-6 py-3.5 text-right">{isFr ? "Statut" : "Status"}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-border text-sm">
+              {PROVIDERS.map((provider) => (
+                <tr key={provider.name} className="transition-colors hover:bg-muted/40">
+                  <td className="px-6 py-4 font-semibold text-foreground">
+                    {provider.name}
+                  </td>
+                  <td className="px-6 py-4 text-muted-foreground">
+                    {isFr ? provider.typeFr : provider.typeEn}
+                  </td>
+                  <td className="px-6 py-4 text-muted-foreground">
+                    {provider.mode}
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30">
+                      <RefreshCw className="h-3 w-3 shrink-0" />
+                      {isFr ? "Test — non connecté" : "Test — not connected"}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-right text-xs font-medium text-muted-foreground">
+                    {provider.configured
+                      ? isFr
+                        ? "Configuré"
+                        : "Configured"
+                      : isFr
+                        ? "Non configuré"
+                        : "Not configured"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-900/50 rounded-xl p-4">
+
+      <div className="fs-card border-amber-200 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
         <div className="flex items-start gap-3">
-          <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-          <div>
-            <p className="text-sm font-medium text-amber-900 dark:text-amber-100">
+          <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <div className="space-y-1 text-sm">
+            <p className="font-semibold text-amber-950 dark:text-amber-100">
               {isFr ? "Mode test activé" : "Test mode enabled"}
             </p>
-            <p className="text-sm text-amber-800 dark:text-amber-200">
-              Aucun identifiant API réel n'est configuré. Les adaptateurs de
-              paiement et de référencement fonctionnent en mode test clairement
-              identifié : aucune transaction réelle n'est effectuée.
-              Configurez les identifiants réels (CINETPAY_SECRET_KEY, etc.) en
-              production.
+            <p className="text-amber-900/90 dark:text-amber-200/90">
+              {isFr
+                ? "Aucun identifiant API réel n'est configuré. Les adaptateurs fonctionnent en mode test clairement identifié jusqu'à contractualisation et ajout des secrets côté serveur."
+                : "No live API credentials are configured. Adapters run in clearly marked test mode until contracting and server-side secret configuration."}
             </p>
           </div>
         </div>

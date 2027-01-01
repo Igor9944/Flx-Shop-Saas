@@ -102,6 +102,14 @@ describe("CinetPayAdapter", () => {
       const result = await adapter.verify("tx_1");
       expect(result.status).toBe("PENDING");
     });
+
+    it("rejects live webhooks until signature verification is implemented", async () => {
+      const adapter = new CinetPayAdapter(config());
+
+      await expect(
+        adapter.webhookHandler({ transaction_id: "tx_1", status: "SUCCESS", amount: 5000 }, "signature")
+      ).rejects.toThrow("CinetPay webhook signature verification is not implemented.");
+    });
   });
 });
 

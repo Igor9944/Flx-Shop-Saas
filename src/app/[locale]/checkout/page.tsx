@@ -4,51 +4,53 @@
  */
 import { getTranslations } from "@/i18n/server";
 import Link from "next/link";
-import { ArrowRight, CreditCard, Phone, Wallet, ShieldCheck, Info } from "lucide-react";
+import {
+  ChevronLeft,
+  CreditCard,
+  Phone,
+  Wallet,
+  ShieldCheck,
+  Check,
+} from "lucide-react";
+import { CartSummary } from "@/components/checkout/cart-summary";
+import { DemoCheckoutButton } from "@/components/checkout/demo-checkout-button";
 
 const PAYMENT_METHODS = [
   {
-    id: "mobile_money",
-    name: "Mobile Money",
-    nameEn: "Mobile Money",
+    id: "flooz",
+    name: "Flooz (Moov Togo)",
     icon: Phone,
-    description: "Paiement via Mobile Money (TogoCell, Moov, etc.)",
-    descriptionEn: "Pay via Mobile Money (TogoCell, Moov, etc.)",
+    badgeFr: "Priorité Togo",
+    badgeEn: "Togo priority",
+    description: "Intégration marchande à activer après contractualisation.",
+    descriptionEn: "Merchant integration will be activated after contracting.",
+  },
+  {
+    id: "mixx",
+    name: "Mixx by Yas (ex T-Money)",
+    icon: Phone,
+    badgeFr: "Priorité Togo",
+    badgeEn: "Togo priority",
+    description: "Intégration directe ou via agrégateur à valider.",
+    descriptionEn: "Direct or aggregator integration to be validated.",
+  },
+  {
+    id: "paygate",
+    name: "PayGate Global",
+    icon: CreditCard,
+    badgeFr: "Candidat PSP",
+    badgeEn: "PSP candidate",
+    description: "Non disponible en démonstration.",
+    descriptionEn: "Unavailable in demo mode.",
   },
   {
     id: "cinetpay",
     name: "CinetPay",
-    nameEn: "CinetPay",
     icon: Wallet,
-    description: "Paiement par carte bancaire via CinetPay",
-    descriptionEn: "Bank card payment via CinetPay",
-  },
-  {
-    id: "paygate",
-    name: "PayGate",
-    nameEn: "PayGate",
-    icon: CreditCard,
-    description: "Paiement par carte bancaire via PayGate",
-    descriptionEn: "Bank card payment via PayGate",
-  },
-  {
-    id: "mixx",
-    name: "Mixx",
-    nameEn: "Mixx",
-    icon: Wallet,
-    description: "Paiement via Mixx",
-    descriptionEn: "Pay via Mixx",
-  },
-];
-
-const CART_ITEMS = [
-  {
-    id: "1",
-    name: "Free Fire - 319 Diamants",
-    nameEn: "Free Fire - 319 Diamonds",
-    price: 2500,
-    currency: "XOF",
-    quantity: 1,
+    badgeFr: "Candidat PSP",
+    badgeEn: "PSP candidate",
+    description: "Non disponible en démonstration.",
+    descriptionEn: "Unavailable in demo mode.",
   },
 ];
 
@@ -63,165 +65,126 @@ export default async function CheckoutPage({
 }) {
   const { locale } = await params;
   const t = await getTranslations(locale);
+  const isEn = locale === "en";
 
-  const subtotal = CART_ITEMS.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const tax = 0;
-  const total = subtotal + tax;
+  const steps = [
+    { label: isEn ? "1. Cart" : "1. Panier", active: true, done: true },
+    { label: isEn ? "2. Player UID" : "2. UID joueur", active: true, done: true },
+    { label: isEn ? "3. Payment" : "3. Paiement", active: true, done: false },
+  ];
 
   return (
-    <main className="flex-1 max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
-      <div className="mb-8 flex items-center gap-2">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+      <nav
+        aria-label="Breadcrumb"
+        className="mb-6 flex items-center gap-2 text-sm text-muted-foreground"
+      >
         <Link
-          href="/"
-          className="text-sm text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+          href={`/${locale}/games`}
+          className="inline-flex items-center gap-1 font-medium hover:text-foreground transition-colors"
         >
-          <ArrowRight className="w-4 h-4 mr-1" />
-          {t("common.home")}
+          <ChevronLeft className="h-4 w-4" />
+          {t("common.games")}
         </Link>
-        <span className="text-sm text-slate-400">/</span>
-        <span className="text-sm font-medium text-slate-900 dark:text-slate-100">{t("checkout.title")}</span>
+        <span>/</span>
+        <span className="font-semibold text-foreground">
+          {t("checkout.title")}
+        </span>
+      </nav>
+
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          {t("checkout.title")}
+        </h1>
+        <ol className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          {steps.map((step) => (
+            <li
+              key={step.label}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${
+                step.done
+                  ? "bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-sky-300"
+                  : "bg-blue-600 text-white shadow-sm"
+              }`}
+            >
+              {step.done && <Check className="h-3.5 w-3.5" />}
+              {step.label}
+            </li>
+          ))}
+        </ol>
       </div>
 
-      <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-8">
-        {t("checkout.title")}
-      </h1>
-
-      <div className="grid lg:grid-cols-3 gap-8">
+      <div className="grid gap-6 lg:grid-cols-12">
         {/* Order Summary */}
-        <div className="lg:col-span-1 space-y-6">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-border shadow-sm">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">
-              {t("checkout.orderSummary")}
-            </h2>
-            <div className="space-y-4">
-              {CART_ITEMS.map((item) => (
-                <div key={item.id} className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-700 flex-shrink-0 flex items-center justify-center overflow-hidden">
-                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400 truncate">
-                      {item.name}
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-sm text-slate-900 dark:text-slate-100">{item.name}</div>
-                    <div className="text-sm text-slate-500">
-                      {item.quantity} x {item.price} {item.currency}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <div className="pt-4 border-t border-border space-y-2">
-                <div className="flex justify-between text-sm text-slate-600">
-                  <span>{t("checkout.subtotal")}</span>
-                  <span>{subtotal} XOF</span>
-                </div>
-                <div className="flex justify-between text-sm text-slate-600">
-                  <span>{t("checkout.tax")}</span>
-                  <span>{tax} XOF</span>
-                </div>
-                <div className="flex justify-between text-base font-bold text-slate-900 dark:text-slate-100">
-                  <span>{t("checkout.total")}</span>
-                  <span>{total} XOF</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-border shadow-sm">
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 uppercase tracking-wider">
-              Informations joueur
-            </h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  ID joueur / UID
-                </label>
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 text-base text-slate-900 bg-transparent border border-slate-300 rounded-md focus:border-orange-500 focus:ring-1 focus:ring-orange-500 focus:outline-none dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-                  placeholder="Entrez votre ID joueur"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Nom d'utilisateur du jeu
-                </label>
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 text-base text-slate-900 bg-transparent border border-slate-300 rounded-md focus:border-orange-500 focus:ring-1 focus:ring-orange-500 focus:outline-none dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-                  placeholder="Entrez votre pseudo"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
-                  Serveur
-                </label>
-                <select
-                  className="w-full px-3 py-2 text-base text-slate-900 bg-transparent border border-slate-300 rounded-md focus:border-orange-500 focus:ring-1 focus:ring-orange-500 focus:outline-none dark:bg-slate-700 dark:border-slate-600 dark:text-slate-100"
-                >
-                  <option>Sélectionner un serveur</option>
-                  <option>Serveur 1</option>
-                  <option>Serveur 2</option>
-                  <option>Serveur 3</option>
-                </select>
-              </div>
-            </div>
-          </div>
+        <div className="lg:col-span-5">
+          <CartSummary locale={locale} />
         </div>
 
         {/* Payment Method Selection */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-border shadow-sm">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100 mb-4">
+        <div className="space-y-5 lg:col-span-7">
+          <div className="fs-card p-5 sm:p-6">
+            <h2 className="mb-1.5 text-lg font-bold text-foreground">
               {t("checkout.paymentMethod")}
             </h2>
-            <p className="text-sm text-slate-600 dark:text-slate-400 mb-6">
-              {t("checkout.selectPaymentMethod")}
+            <p className="mb-5 text-sm text-muted-foreground">
+              {isEn
+                ? "Real payments are not active yet. Methods below reflect the Togo launch plan."
+                : "Les paiements réels ne sont pas encore actifs. Les moyens affichés reflètent le plan de lancement Togo."}
             </p>
             <div className="space-y-3">
-              {PAYMENT_METHODS.map((method) => (
-                <button
-                  key={method.id}
-                  className="flex items-center gap-4 px-4 py-3 rounded-lg border border-slate-300 bg-white hover:border-orange-500 hover:bg-orange-50 dark:border-slate-600 dark:bg-slate-700 dark:hover:border-orange-400 dark:hover:bg-orange-900/20 transition-all text-left"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 dark:bg-slate-600 dark:text-slate-300">
-                    <method.icon className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium text-slate-900 dark:text-slate-100">{method.name}</div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">{method.description}</div>
-                  </div>
-                </button>
-              ))}
+              {PAYMENT_METHODS.map((method) => {
+                const Icon = method.icon;
+                return (
+                  <button
+                    key={method.id}
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    className="flex w-full cursor-not-allowed items-center gap-3.5 rounded-xl border border-border bg-muted/40 px-4 py-3.5 text-left opacity-80"
+                  >
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-sky-400">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-foreground">
+                          {method.name}
+                        </span>
+                        <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-semibold text-muted-foreground ring-1 ring-border">
+                          {isEn ? method.badgeEn : method.badgeFr}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {isEn ? method.descriptionEn : method.description}
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                      {isEn ? "Soon" : "Bientôt"}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-border shadow-sm">
-            <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 uppercase tracking-wider">
-              Conditions
-            </h3>
-            <div className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                id="terms"
-                className="mt-1 h-4 w-4 rounded border-slate-300 text-orange-600 focus:ring-orange-500 dark:border-slate-600"
-              />
-              <label
-                htmlFor="terms"
-                className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed"
-              >
-                {t("checkout.termsAgreement")}
-              </label>
-            </div>
-            <p className="mt-3 text-xs text-red-500 dark:text-red-400">
-              {t("checkout.agreeRequired")}
-            </p>
+          <div className="flex items-start gap-2.5 rounded-xl border border-blue-200/70 bg-blue-50/60 p-4 text-xs text-blue-900 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-sky-200">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-blue-600 dark:text-sky-400" />
+            <span>
+              {isEn
+                ? "Production rule: a customer account is required and delivery only starts after signed webhook / server payment confirmation."
+                : "Règle de production : un compte client est requis et la livraison ne démarre qu’après confirmation serveur / webhook signé du paiement."}
+            </span>
           </div>
+
+          <DemoCheckoutButton locale={locale} />
 
           <button
-            className="flex w-full justify-center py-4 px-6 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-orange-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            disabled={true}
+            type="button"
+            disabled
+            className="fs-btn-secondary w-full cursor-not-allowed py-3.5 text-sm opacity-70"
           >
-            {t("checkout.placeOrder")}
+            {isEn
+              ? "Real payment unavailable in demo mode"
+              : "Paiement réel indisponible en mode démonstration"}
           </button>
         </div>
       </div>

@@ -1,8 +1,8 @@
 /**
- * FLEX SHOP — CinetPay payment adapter
+ * FLEX SHOP — CinetPay adapter (webhook verification not yet enabled)
  *
- * Real CinetPay integration. Only active when CINETPAY_SECRET_KEY is configured.
- * Falls back to test mode when credentials are missing.
+ * Provider confirmation must remain disabled until webhook signature
+ * verification is implemented and validated against CinetPay's requirements.
  */
 import type {
   PaymentAdapter,
@@ -128,19 +128,6 @@ export class CinetPayAdapter implements PaymentAdapter {
       return test.webhookHandler(payload, signature);
     }
 
-    // Verify HMAC signature
-    const secret = this.config.webhookSecret!;
-    // CinetPay HMAC verification logic would go here
-    const isValid = true; // placeholder — implement HMAC verification
-
-    if (!isValid) {
-      throw new Error("Invalid CinetPay webhook signature");
-    }
-
-    return {
-      providerReference: payload.transaction_id,
-      status: payload.status === "SUCCESS" ? "SUCCEEDED" : "FAILED",
-      amount: payload.amount,
-    };
+    throw new Error("CinetPay webhook signature verification is not implemented.");
   }
 }

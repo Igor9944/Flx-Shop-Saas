@@ -3,12 +3,12 @@
  * Server component (protected by admin layout).
  */
 import { getTranslations } from "@/i18n/server";
-import { ArrowRight, Banknote, Clock, CheckCircle, AlertCircle } from "lucide-react";
+import { Banknote, Clock, CheckCircle2, AlertCircle } from "lucide-react";
 
 const PAYMENTS = [
-  { id: "PAY-1001", provider: "CinetPay", method: "Carte bancaire", amount: 12500, status: "completed" },
-  { id: "PAY-1002", provider: "Mobile Money", method: "TogoCell", amount: 2500, status: "pending" },
-  { id: "PAY-1003", provider: "PayGate", method: "Carte bancaire", amount: 4500, status: "failed" },
+  { id: "PAY-1001", provider: "PayGate Global", method: "Flooz (Moov Togo)", amount: 7500, status: "completed" as const },
+  { id: "PAY-1002", provider: "Mixx by Yas", method: "Mobile Money", amount: 4500, status: "pending" as const },
+  { id: "PAY-1003", provider: "CinetPay", method: "Carte bancaire", amount: 2500, status: "failed" as const },
 ];
 
 export async function generateStaticParams() {
@@ -26,91 +26,84 @@ export default async function AdminPaymentsPage({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+      <h2 className="text-xl font-bold text-foreground">
         {t("admin.paymentsTitle")}
       </h2>
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-border shadow-sm overflow-hidden">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-border">
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("common.action")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("checkout.paymentMethod")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("admin.payments")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400 text-right">
-                {t("common.amount")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("common.status")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {PAYMENTS.map((payment) => {
-              const Icon =
-                payment.status === "completed" ? CheckCircle : payment.status === "failed" ? AlertCircle : Clock;
-              const badgeClass =
-                payment.status === "completed"
-                  ? "text-green-500 bg-green-100 dark:bg-green-900/20"
-                  : payment.status === "failed"
-                  ? "text-red-500 bg-red-100 dark:bg-red-900/20"
-                  : "text-orange-500 bg-orange-100 dark:bg-orange-900/20";
-              return (
-                <tr
-                  key={payment.id}
-                  className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors"
-                >
-                  <td className="px-6 py-4">
-                    <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
+
+      <div className="fs-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-border bg-muted/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <th className="px-6 py-3.5">{isFr ? "Référence" : "Reference"}</th>
+                <th className="px-6 py-3.5">{isFr ? "Prestataire" : "Provider"}</th>
+                <th className="px-6 py-3.5">{t("checkout.paymentMethod")}</th>
+                <th className="px-6 py-3.5 text-right">{t("common.amount")}</th>
+                <th className="px-6 py-3.5 text-right">{t("common.status")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border text-sm">
+              {PAYMENTS.map((payment) => {
+                const Icon =
+                  payment.status === "completed"
+                    ? CheckCircle2
+                    : payment.status === "failed"
+                      ? AlertCircle
+                      : Clock;
+                const badgeClass =
+                  payment.status === "completed"
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30"
+                    : payment.status === "failed"
+                      ? "bg-red-50 text-red-700 ring-1 ring-red-200 dark:bg-red-500/15 dark:text-red-300 dark:ring-red-500/30"
+                      : "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30";
+                return (
+                  <tr key={payment.id} className="transition-colors hover:bg-muted/40">
+                    <td className="px-6 py-4 font-mono font-semibold text-foreground">
                       {payment.id}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
+                    </td>
+                    <td className="px-6 py-4 text-foreground">
                       {payment.provider}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">
-                    {payment.method}
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <Banknote className="w-4 h-4 text-slate-400" />
-                      <span className="text-sm text-slate-900 dark:text-slate-100">{payment.method}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm font-medium text-slate-900 dark:text-slate-100 text-right">
-                    {payment.amount} XOF
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeClass}`}>
-                      <Icon className="w-3 h-3 shrink-0" />
-                      {isFr
-                        ? payment.status === "completed"
-                          ? "Réussie"
-                          : payment.status === "failed"
-                          ? "Échouée"
-                          : "En attente"
-                        : payment.status === "completed"
-                          ? "Successful"
-                          : payment.status === "failed"
-                          ? "Failed"
-                          : "Pending"}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2 text-muted-foreground">
+                        <Banknote className="h-4 w-4 text-blue-600 dark:text-sky-400" />
+                        <span>{payment.method}</span>
+                      </div>
+                    </td>
+                    <td className="px-6 py-4 text-right font-bold text-foreground">
+                      {payment.amount.toLocaleString(isFr ? "fr-FR" : "en-US")} XOF
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}
+                      >
+                        <Icon className="h-3.5 w-3.5 shrink-0" />
+                        {isFr
+                          ? payment.status === "completed"
+                            ? "Réussie"
+                            : payment.status === "failed"
+                              ? "Échouée"
+                              : "En attente"
+                          : payment.status === "completed"
+                            ? "Successful"
+                            : payment.status === "failed"
+                              ? "Failed"
+                              : "Pending"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div className="text-sm text-slate-500 dark:text-slate-400">
-        Données de démonstration. Les paiements réels sont confirmés côté serveur
-        via les webhooks (HMAC vérifié) avant toute exécution.
-      </div>
+
+      <p className="text-xs text-muted-foreground">
+        {isFr
+          ? "Données de démonstration. Les paiements réels sont confirmés côté serveur via webhooks signés (HMAC) avant toute livraison."
+          : "Demo data. Real payments are confirmed server-side via signed (HMAC) webhooks before fulfillment."}
+      </p>
     </div>
   );
 }

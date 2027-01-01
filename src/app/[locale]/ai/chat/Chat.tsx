@@ -1,118 +1,150 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
-import { Send, MessageCircle, AlertCircle } from "lucide-react";
+import { useState, useCallback, useEffect, useRef } from "react";
+import { Send, AlertCircle, Sparkles } from "lucide-react";
 
 interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
-  createdAt: Date;
 }
 
-export default function Chat() {
-  const [messages, setMessages] = useState<Message[]>([]);
+export default function Chat({ locale = "fr" }: { locale?: string }) {
+  const isEn = locale === "en";
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const quickPrompts = isEn
+    ? [
+        "Where do I find my Free Fire UID?",
+        "Which payment methods are planned?",
+        "Do you ask for my game password?",
+      ]
+    : [
+        "Où trouver mon UID Free Fire ?",
+        "Quels moyens de paiement sont prévus ?",
+        "Demandez-vous le mot de passe de mon jeu ?",
+      ];
+
+  const [messages, setMessages] = useState<Message[]>(() => [
+    {
+      id: "welcome",
+      role: "assistant",
+      content: isEn
+        ? "Hello! I'm the FLEX SHOP assistant (demo mode). I can guide you on the catalog, Player UIDs, and planned Togo payments."
+        : "Bonjour ! Je suis l’assistant FLEX SHOP (mode démo). Je peux vous guider sur le catalogue, la vérification UID et les paiements prévus au Togo.",
+    },
+  ]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    const welcome: Message = {
-      id: "1",
-      role: "assistant",
-      content:
-        "Bonjour ! Je suis l'assistant FLEX SHOP (mode test). Je peux vous aider avec vos commandes, paiements et livraisons. \n\nHello! I'm the FLEX SHOP assistant (test mode). I can help with your orders, payments and deliveries.",
-      createdAt: new Date(),
-    };
-    setMessages([welcome]);
-  }, []);
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, sending]);
 
-  const handleSend = useCallback(async (e: React.FormEvent) => {
+  const sendText = useCallback(
+    async (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || sending) return;
+
+      const userMessage: Message = {
+        id: crypto.randomUUID(),
+        role: "user",
+        content: trimmed,
+      };
+      setMessages((prev) => [...prev, userMessage]);
+      setInput("");
+      setSending(true);
+
+      await new Promise((r) => setTimeout(r, 700));
+      setSending(false);
+
+      const reply: Message = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: isEn
+          ? "[DEMO MODE] Simulated response — no AI provider is configured yet. Real answers will read the active catalog, FAQ and your authenticated order status."
+          : "[MODE DÉMO] Réponse simulée — aucun fournisseur IA n’est encore configuré. En production, l’assistant lira le catalogue actif, la FAQ et vos commandes autorisées.",
+      };
+      setMessages((prev) => [...prev, reply]);
+    },
+    [isEn, sending]
+  );
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || sending) return;
-
-    const userMessage: Message = {
-      id: Math.random().toString(36).slice(2),
-      role: "user",
-      content: input,
-      createdAt: new Date(),
-    };
-    setMessages((prev) => [...prev, userMessage]);
-    setInput("");
-    setSending(true);
-
-    // Test-mode response: clearly identified, never pretends to be a real AI.
-    // When a real AI provider key is configured, this calls the AI service layer.
-    await new Promise((r) => setTimeout(r, 1200));
-    setSending(false);
-    const reply: Message = {
-      id: Math.random().toString(36).slice(2),
-      role: "assistant",
-      content:
-        "[MODE TEST] Cette réponse est simulée : aucun prestataire d'IA n'est configuré. "
-        + "Configurez la clé API d'Anthropic (variable ANTHROPIC_API_KEY) pour activer l'assistant réel.\n\n"
-        + "[TEST MODE] This is a simulated response: no AI provider is configured. "
-        + "Set ANTHROPIC_API_KEY to enable the real assistant.",
-      createdAt: new Date(),
-    };
-    setMessages((prev) => [...prev, reply]);
-  }, [input, sending]);
+    void sendText(input);
+  };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50 dark:bg-slate-800/50">
-        {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-slate-500 dark:text-slate-400">
-            <MessageCircle className="w-12 h-12 mx-auto mb-3 opacity-50" />
-            <p>Aucune conversation pour le moment / No conversation for the moment</p>
-          </div>
-        ) : (
-          messages.map((msg) => (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex-1 space-y-4 overflow-y-auto bg-muted/30 p-4 sm:p-5">
+        {messages.map((msg) => (
+          <div
+            key={msg.id}
+            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+          >
             <div
-              key={msg.id}
-              className={`flex ${
-                msg.role === "user" ? "justify-end" : "justify-start"
+              className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed shadow-xs ${
+                msg.role === "user"
+                  ? "rounded-br-sm bg-blue-600 text-white"
+                  : "rounded-bl-sm border border-border bg-card text-foreground"
               }`}
             >
-              <div
-                className={`max-w-[80%] px-4 py-2 rounded-xl rounded-tr-none ${
-                  msg.role === "user"
-                    ? "bg-orange-600 text-white"
-                    : "bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 border border-border"
-                }`}
-              >
-                <p className="text-sm leading-relaxed whitespace-pre-line">{msg.content}</p>
-              </div>
+              <p className="whitespace-pre-line">{msg.content}</p>
             </div>
-          ))
-        )}
+          </div>
+        ))}
         {sending && (
           <div className="flex justify-start">
-            <div className="px-4 py-2 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 border border-border text-sm animate-pulse">
-              Écriture… / Typing…
+            <div className="rounded-2xl rounded-bl-sm border border-border bg-card px-4 py-2.5 text-sm text-muted-foreground animate-pulse">
+              {isEn ? "Typing..." : "Rédaction..."}
             </div>
           </div>
         )}
+        <div ref={bottomRef} />
       </div>
-      <form onSubmit={handleSend} className="border-t border-border p-4 bg-white dark:bg-slate-800">
+
+      {/* Quick Prompts */}
+      <div className="flex gap-2 overflow-x-auto border-t border-border bg-card px-4 py-2.5 no-scrollbar">
+        {quickPrompts.map((prompt) => (
+          <button
+            key={prompt}
+            type="button"
+            disabled={sending}
+            onClick={() => void sendText(prompt)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-blue-400 hover:text-blue-600 disabled:opacity-50 dark:hover:text-sky-400"
+          >
+            <Sparkles className="h-3 w-3 text-blue-600 dark:text-sky-400" />
+            {prompt}
+          </button>
+        ))}
+      </div>
+
+      <form onSubmit={handleSubmit} className="border-t border-border bg-card p-3.5 sm:p-4">
         <div className="flex gap-2">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={sending}
-            placeholder="Écrivez votre message… / Type your message…"
-            className="flex-1 px-4 py-2 text-base text-slate-900 dark:text-slate-100 bg-transparent border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none dark:bg-slate-700"
+            placeholder={
+              isEn ? "Type your message..." : "Écrivez votre message..."
+            }
+            className="fs-input flex-1"
           />
           <button
             type="submit"
             disabled={sending || !input.trim()}
-            className="px-4 py-2 text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-lg transition-colors flex items-center gap-1"
+            aria-label={isEn ? "Send message" : "Envoyer le message"}
+            className="fs-btn-primary shrink-0 px-4"
           >
-            <Send className="w-4 h-4" />
+            <Send className="h-4 w-4" />
           </button>
         </div>
-        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-          <AlertCircle className="w-3 h-3 mr-1" />{" "}
-          Mode test — réponses simulées / Test mode — simulated responses
+        <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+          {isEn
+            ? "Demo mode — simulated replies, never shares passwords or modifies orders."
+            : "Mode démo — réponses simulées, aucune action financière."}
         </p>
       </form>
     </div>

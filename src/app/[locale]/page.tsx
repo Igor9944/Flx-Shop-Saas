@@ -1,384 +1,400 @@
 "use client";
 
-/**
- * FLEX SHOP — Home page
- * Client component with framer-motion animations for a fluid, chic experience.
- */
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { use } from "react";
+import { MotionConfig, motion } from "framer-motion";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import Image from "next/image";
 import {
   ArrowRight,
+  Search,
   Zap,
   ShieldCheck,
-  Headphones,
-  Flame,
   Gift,
-  CreditCard,
-  Gamepad2,
-  Play,
+  KeyRound,
+  Smartphone,
+  Headphones,
+  CheckCircle2,
+  UserCheck,
 } from "lucide-react";
-import { PageShell } from "@/components/layout/page-shell";
 import { ProductCard } from "@/components/ui/product-card";
+import { CATALOG } from "@/lib/catalog";
 
-const FEATURED_GAMES = [
-  {
-    slug: "free-fire",
-    name: "Free Fire",
-    nameEn: "Free Fire",
-    description: "Diamants et cartes cadeaux pour Free Fire.",
-    descriptionEn: "Diamonds and gift cards for Free Fire.",
-    image: "https://images.unsplash.com/photo-1613304395313-50ef1e996f8f?w=600&h=800&fit=crop",
-    category: "topUp",
-    platform: "mobile",
-  },
-  {
-    slug: "pubg-mobile",
-    name: "PUBG Mobile",
-    nameEn: "PUBG Mobile",
-    description: "UC et recharges pour PUBG Mobile.",
-    descriptionEn: "UC and top-ups for PUBG Mobile.",
-    image: "https://images.unsplash.com/photo-1634884082795-c0e383e0dc91?w=600&h=800&fit=crop",
-    category: "topUp",
-    platform: "mobile",
-  },
-  {
-    slug: "fortnite",
-    name: "Fortnite",
-    nameEn: "Fortnite",
-    description: "V-Bucks et packs Fortnite.",
-    descriptionEn: "V-Bucks and Fortnite packs.",
-    image: "https://images.unsplash.com/photo-1585468144282-5b9da289966b?w=600&h=800&fit=crop",
-    category: "gameKey",
-    platform: "pc",
-  },
-  {
-    slug: "call-of-duty",
-    name: "Call of Duty",
-    nameEn: "Call of Duty",
-    description: "COD Points pour Warzone et Modern Warfare.",
-    descriptionEn: "COD Points for Warzone and Modern Warfare.",
-    image: "https://images.unsplash.com/photo-1602716118932-a9d2d797d924?w=600&h=800&fit=crop",
-    category: "topUp",
-    platform: "pc",
-  },
-];
-
-const FEATURED_PRODUCTS = [
-  {
-    id: "1",
-    name: "Free Fire - 319 Diamants",
-    nameEn: "Free Fire - 319 Diamonds",
-    price: 2500,
-    currency: "XOF",
-    image: "https://images.unsplash.com/photo-1613304395313-50ef1e996f8f?w=600&h=800&fit=crop",
-    gameSlug: "free-fire",
-    productSlug: "free-fire-319-diamonds",
-    isPopular: true,
-  },
-  {
-    id: "2",
-    name: "PUBG Mobile - 600 UC",
-    nameEn: "PUBG Mobile - 600 UC",
-    price: 3500,
-    currency: "XOF",
-    image: "https://images.unsplash.com/photo-1634884082795-c0e383e0dc91?w=600&h=800&fit=crop",
-    gameSlug: "pubg-mobile",
-    productSlug: "pubg-mobile-600-uc",
-  },
-  {
-    id: "3",
-    name: "Fortnite - 1000 V-Bucks",
-    nameEn: "Fortnite - 1000 V-Bucks",
-    price: 4500,
-    currency: "XOF",
-    image: "https://images.unsplash.com/photo-1585468144282-5b9da289966b?w=600&h=800&fit=crop",
-    gameSlug: "fortnite",
-    productSlug: "fortnite-1000-vbucks",
-  },
-];
-
-const FEATURES = [
-  {
-    icon: Zap,
-    title: "Livraison instantanée",
-    titleEn: "Instant delivery",
-    description: "Recevez vos produits en quelques minutes après paiement.",
-    descriptionEn: "Receive your products within minutes after payment.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Paiement sécurisé",
-    titleEn: "Secure payment",
-    description: "Paiements cryptés via Mobile Money et cartes bancaires.",
-    descriptionEn: "Encrypted payments via Mobile Money and bank cards.",
-  },
-  {
-    icon: Headphones,
-    title: "Support 24/7",
-    titleEn: "24/7 Support",
-    description: "Notre équipe vous assiste à tout moment.",
-    descriptionEn: "Our team assists you at any time.",
-  },
-  {
-    icon: Flame,
-    title: "Meilleurs prix",
-    titleEn: "Best prices",
-    description: "Des tarifs compétitifs sur tous vos jeux préférés.",
-    descriptionEn: "Competitive rates on all your favorite games.",
-  },
-];
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
-};
+const FEATURED_GAMES = CATALOG.slice(0, 4);
+const FEATURED_PRODUCTS = CATALOG.flatMap((g) => g.products).filter((p) => p.popular);
 
 export default function HomePage({
   params,
-  searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const [locale, setLocale] = useState<string>("fr");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    void (async () => {
-      const { locale: resolved } = await params;
-      setLocale(resolved);
-    })();
-  }, []);
-
+  const { locale } = use(params);
   const t = useTranslations("common");
+  const isEn = locale === "en";
 
-  if (!mounted) {
-    return null;
-  }
+  const categories = [
+    {
+      icon: Zap,
+      label: isEn ? "Direct top-ups" : "Recharges directes",
+      desc: isEn ? "UID lookup before payment" : "Vérification UID avant paiement",
+      href: `/${locale}/games`,
+    },
+    {
+      icon: Gift,
+      label: isEn ? "Gift cards & PINs" : "Cartes cadeaux & PIN",
+      desc: isEn ? "Sent to verified email" : "Envoyés par e-mail vérifié",
+      href: `/${locale}/games?category=Carte%20cadeau`,
+    },
+    {
+      icon: KeyRound,
+      label: isEn ? "Passes & bundles" : "Pass & bundles",
+      desc: isEn ? "Memberships & season packs" : "Abonnements et packs de saison",
+      href: `/${locale}/games`,
+    },
+    {
+      icon: ShieldCheck,
+      label: isEn ? "Transparent regions" : "Régions affichées",
+      desc: isEn ? "No hidden restrictions" : "Compatibilité visible avant achat",
+      href: `/${locale}/faq`,
+    },
+  ];
+
+  const steps = [
+    {
+      num: "01",
+      icon: Search,
+      title: isEn ? "Choose your game & pack" : "Choisis ton jeu et ton pack",
+      desc: isEn
+        ? "Browse games with clear XOF pricing, platform and region details."
+        : "Parcours le catalogue avec prix en XOF, plateforme et région affichés.",
+    },
+    {
+      num: "02",
+      icon: UserCheck,
+      title: isEn ? "Verify your Player UID" : "Vérifie ton UID joueur",
+      desc: isEn
+        ? "Never share your game password. Confirm your nickname before paying."
+        : "Aucun mot de passe de jeu demandé. Confirme ton pseudo avant de payer.",
+    },
+    {
+      num: "03",
+      icon: Smartphone,
+      title: isEn ? "Pay via Mobile Money (planned)" : "Paiement Togo (en préparation)",
+      desc: isEn
+        ? "Flooz and Mixx by Yas planned first, with full server-side confirmation."
+        : "Flooz et Mixx by Yas prévus en priorité, avec confirmation serveur sécurisée.",
+    },
+  ];
 
   return (
-    <main className="flex-1 flex flex-col min-h-0">
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-slate-900 text-slate-100 pt-20 pb-12 px-4 sm:pt-28 sm:pb-16 lg:pt-36 lg:pb-20">
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=1920&q=80')] opacity-12 blur-[50px]"></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-900/80 via-transparent to-slate-900"></div>
-        <div className="relative z-10 max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: "easeOut" }}
-            className="text-center mx-auto lg:max-w-3xl"
-          >
-            <span className="fs-badge border border-orange-500/30 bg-orange-500/10 text-orange-400 dark:text-orange-300 mb-6 inline-block">
-              {locale === "en" ? "New" : "Nouveau"}
-            </span>
-            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight mb-6 leading-tight">
-              {locale === "en" ? "Your games," : "Tes jeux,"} <br />
-              <span className="fs-gradient-text">instantanément.</span>
-            </h1>
-            <p className="text-lg sm:text-xl text-slate-300 mb-10 max-w-2xl mx-auto leading-relaxed">
-              {locale === "en"
-                ? "Diamants, V-Bucks, COD Points, cartes cadeaux et plus. Livraison instantanée, paiement sécurisé au Togo et en Afrique."
-                : "Diamants, V-Bucks, COD Points, cartes cadeaux et plus. Livraison instantanée, paiement sécurisé au Togo et en Afrique."}
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                href="/games"
-                className="fs-btn-primary"
-              >
-                {t("games")} <ArrowRight className="w-5 h-5" />
-              </Link>
-              <Link
-                href="/catalogue"
-                className="fs-btn-secondary"
-              >
-                {t("catalogue")}
-              </Link>
-            </div>
-          </motion.div>
+    <MotionConfig reducedMotion="user">
+      <main className="flex flex-1 flex-col min-h-0">
+        {/* Hero Section — Carbon Circuit Dark Theme matching brand logo */}
+        <section className="fs-gradient-hero relative overflow-hidden border-b border-blue-500/15 px-4 py-12 text-slate-100 sm:py-20">
+          <div className="fs-circuit-bg pointer-events-none absolute inset-0 opacity-70" />
+          <div className="pointer-events-none absolute -right-24 top-1/2 h-96 w-96 -translate-y-1/2 rounded-full bg-blue-600/20 blur-3xl" />
 
-          {/* Trust indicators */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
-            className="mt-16 flex flex-col sm:flex-row items-center justify-center gap-8 sm:gap-12 text-slate-400 border-t border-slate-800/50 pt-8"
-          >
-            <div className="flex items-center gap-3">
-              <ShieldCheck className="w-5 h-5 text-orange-500" />
-              <span className="text-sm font-medium">Paiement 100% sécurisé</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Play className="w-5 h-5 text-orange-500" />
-              <span className="text-sm font-medium">Livraison en moins de 5 min</span>
-            </div>
-            <div className="flex items-center gap-3">
-              <Headphones className="w-5 h-5 text-orange-500" />
-              <span className="text-sm font-medium">Support 24/7</span>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Features */}
-      <section className="py-16 px-4 border-y border-border">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="grid md:grid-cols-2 lg:grid-cols-4 gap-6"
-          >
-            {FEATURES.map((feature, idx) => (
-              <motion.div
-                key={feature.title}
-                whileHover={{ y: -4 }}
-                className="fs-card p-6"
-              >
-                <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-orange-100 to-orange-200 text-orange-600 dark:from-orange-900/30 dark:to-orange-900/60 dark:text-orange-400 flex items-center justify-center mb-4 shadow-lg shadow-orange-200/30 dark:shadow-orange-500/20">
-                  <feature.icon className="w-6 h-6" />
-                </div>
-                <h3 className="font-semibold text-slate-900 dark:text-slate-100 mb-2">
-                  {locale === "en" ? feature.titleEn : feature.title}
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  {locale === "en" ? feature.descriptionEn : feature.description}
-                </p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Featured Games */}
-      <section className="py-16 px-4">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">
-                {locale === "en" ? "Featured games" : "Jeux en vedette"}
-              </h2>
-              <p className="text-slate-600 dark:text-slate-400">
-                Découvrez tous nos jeux disponibles
-              </p>
-            </div>
-            <Link
-              href="/games"
-              className="text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-500 flex items-center gap-1.5 transition-colors"
+          <div className="relative z-10 mx-auto max-w-5xl text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: "easeOut" }}
             >
-              {t("viewAll")} <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="grid md:grid-cols-2 lg:grid-cols-4 gap-6"
-          >
-            {FEATURED_GAMES.map((game) => (
-              <Link
-                key={game.slug}
-                href={`/games/${game.slug}`}
-                className="group relative block aspect-[3/4] rounded-2xl overflow-hidden border border-border bg-white dark:bg-slate-800 shadow-sm hover:shadow-xl transition-all duration-300 fs-card-hover"
+              <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-blue-500/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-sky-200 backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                {isEn ? "Togo · West Africa · XOF" : "Togo · Afrique de l’Ouest · XOF"}
+              </span>
+
+              <h1 className="mx-auto mb-4 max-w-3xl text-3xl font-bold tracking-tight text-white sm:text-5xl lg:text-[54px] lg:leading-[1.08]">
+                {isEn ? (
+                  <>
+                    Game top-ups & codes,{" "}
+                    <span className="bg-gradient-to-r from-sky-300 to-blue-400 bg-clip-text text-transparent">
+                      fast & clear.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    Tes recharges gaming,{" "}
+                    <span className="bg-gradient-to-r from-sky-300 to-blue-400 bg-clip-text text-transparent">
+                      simples et rapides.
+                    </span>
+                  </>
+                )}
+              </h1>
+
+              <p className="mx-auto mb-7 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+                {isEn
+                  ? "Browse Free Fire, PUBG Mobile, Fortnite and more with indicative prices in XOF."
+                  : "Explore Free Fire, PUBG Mobile, Fortnite et bien plus avec tarifs indicatifs en XOF."}
+              </p>
+
+              {/* Search Bar */}
+              <form
+                action={`/${locale}/games`}
+                method="get"
+                className="mx-auto flex max-w-2xl flex-col gap-2 rounded-2xl border border-white/15 bg-white/95 p-2 shadow-2xl shadow-blue-950/50 backdrop-blur sm:flex-row dark:bg-slate-900/95 dark:border-blue-500/25"
               >
-                <div className="relative">
-                  <img
-                    src={game.image}
-                    alt={game.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                <label htmlFor="home-game-search" className="sr-only">
+                  {isEn ? "Search games" : "Rechercher un jeu"}
+                </label>
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="home-game-search"
+                    name="search"
+                    type="search"
+                    placeholder={
+                      isEn
+                        ? "Search Free Fire, PUBG, Fortnite..."
+                        : "Rechercher Free Fire, PUBG, Fortnite..."
+                    }
+                    className="h-12 w-full rounded-xl border-0 bg-transparent pl-11 pr-4 text-base text-slate-900 outline-none placeholder:text-slate-400 focus-visible:ring-2 focus-visible:ring-blue-500 dark:text-slate-100"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-5">
-                    <div className="flex items-start gap-1 text-xs font-bold text-orange-100 mb-2 uppercase tracking-wider">
-                      {game.category}
-                    </div>
-                    <h3 className="text-white font-bold text-xl mb-1">{game.name}</h3>
-                    <p className="text-orange-100 text-sm line-clamp-2 opacity-90">
-                      {locale === "en" ? game.descriptionEn : game.description}
+                </div>
+                <button type="submit" className="fs-btn-primary min-h-12 px-7 text-sm">
+                  {isEn ? "Explore" : "Rechercher"}
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </form>
+
+              {/* Quick chips */}
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
+                <span className="text-slate-400">
+                  {isEn ? "Popular:" : "Populaires :"}
+                </span>
+                {FEATURED_GAMES.slice(0, 3).map((game) => (
+                  <Link
+                    key={game.slug}
+                    href={`/${locale}/games/${game.slug}`}
+                    className="rounded-full border border-white/15 bg-white/5 px-3 py-1 font-medium text-slate-100 transition-all hover:border-sky-400/60 hover:bg-blue-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                  >
+                    {isEn ? game.nameEn : game.name}
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Category Quick Strip */}
+        <section className="border-b border-border bg-card/70 px-4 py-5 sm:py-6">
+          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+            {categories.map((cat) => {
+              const Icon = cat.icon;
+              return (
+                <Link
+                  key={cat.label}
+                  href={cat.href}
+                  className="group flex items-start gap-3 rounded-xl border border-transparent p-2.5 transition-colors hover:border-border hover:bg-background sm:p-3"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 transition-colors group-hover:bg-blue-600 group-hover:text-white dark:bg-blue-500/15 dark:text-sky-400 dark:group-hover:bg-blue-500 dark:group-hover:text-white">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">
+                      {cat.label}
+                    </p>
+                    <p className="hidden text-xs text-muted-foreground sm:block">
+                      {cat.desc}
                     </p>
                   </div>
-                </div>
-                <div className="absolute bottom-0 left-0 right-0 p-4 bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                  <span className="text-xs font-bold text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/30 px-2.5 py-1 rounded-lg">
-                    {game.platform}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Featured Products */}
-      <section className="py-16 px-4 bg-slate-50 dark:bg-slate-900/30">
-        <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">
-                {locale === "en" ? "Popular products" : "Produits populaires"}
-              </h2>
-              <p className="text-slate-600 dark:text-slate-400">
-                Les produits les plus achetés du moment
-              </p>
-            </div>
-            <Link
-              href="/catalogue"
-              className="text-sm font-medium text-orange-600 dark:text-orange-400 hover:text-orange-500 flex items-center gap-1.5 transition-colors"
-            >
-              {t("viewAll")} <ArrowRight className="w-4 h-4" />
-            </Link>
+                </Link>
+              );
+            })}
           </div>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {FEATURED_PRODUCTS.map((product) => (
-              <ProductCard
-                key={product.id}
-                id={product.id}
-                name={product.name}
-                nameEn={product.nameEn}
-                price={product.price}
-                currency={product.currency}
-                image={product.image}
-                gameSlug={product.gameSlug}
-                productSlug={product.productSlug}
-                locale={locale}
-                isPopular={product.isPopular}
-              />
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
 
-      {/* CTA */}
-      <section className="py-20 px-4">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
-            className="relative overflow-hidden rounded-2xl p-8 md:p-12 text-center text-white bg-gradient-to-br from-orange-600 via-orange-700 to-orange-800 shadow-2xl shadow-orange-900/20"
-          >
-            <div className="absolute inset-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1451187580459-43490279c0d7?w=1920&q=80')]"></div>
-            <div className="relative z-10">
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4">
-                {locale === "en" ? "Join thousands of players" : "Rejoins des milliers de joueurs"}
-              </h2>
-              <p className="text-orange-100 mb-10 max-w-lg mx-auto text-lg">
-                {locale === "en"
-                  ? "Buy diamonds, V-Bucks, gift cards and more. Instant delivery, secure payment."
-                  : "Achète des diamants, des V-Bucks, des cartes cadeaux et plus encore. Livraison instantanée, paiement sécurisé."}
-              </p>
+        {/* Featured Games */}
+        <section className="px-4 py-10 sm:py-14">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  {isEn ? "Featured games" : "Jeux en vedette"}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+                  {isEn
+                    ? "Pick a title to view available demo packs."
+                    : "Sélectionne un jeu pour voir les packs de démonstration."}
+                </p>
+              </div>
               <Link
-                href="/auth/signup"
-                className="fs-btn-primary text-white"
+                href={`/${locale}/games`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700 dark:text-sky-400 dark:hover:bg-blue-500/10"
               >
-                {locale === "en" ? "Create account" : "Créer un compte"} <ArrowRight className="w-5 h-5" />
+                {t("viewAll")}
+                <ArrowRight className="h-4 w-4" />
               </Link>
             </div>
-          </motion.div>
-        </div>
-      </section>
-    </main>
+
+            <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+              {FEATURED_GAMES.map((game, index) => (
+                <Link
+                  key={game.slug}
+                  href={`/${locale}/games/${game.slug}`}
+                  className="fs-card-hover group relative block aspect-[4/3] overflow-hidden rounded-2xl border border-border bg-slate-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                >
+                  <Image
+                    src={game.image}
+                    alt=""
+                    fill
+                    loading={index === 0 ? "eager" : "lazy"}
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 25vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/35 to-transparent" />
+                  <div className="absolute right-2.5 top-2.5">
+                    <span className="rounded-full border border-white/15 bg-slate-950/70 px-2.5 py-0.5 text-[10px] font-semibold text-white backdrop-blur-sm sm:text-xs">
+                      {game.platform}
+                    </span>
+                  </div>
+                  <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
+                    <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-sky-300 sm:text-xs">
+                      {isEn ? game.categoryEn : game.category}
+                    </p>
+                    <h3 className="text-base font-bold text-white sm:text-lg">
+                      {isEn ? game.nameEn : game.name}
+                    </h3>
+                    <p className="mt-0.5 hidden text-xs text-slate-300 sm:line-clamp-1 sm:block">
+                      {game.products.length > 0
+                        ? `${game.products.length} ${isEn ? "demo packs" : "packs démo"}`
+                        : isEn
+                          ? "Coming soon"
+                          : "Bientôt disponible"}
+                    </p>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Featured Products */}
+        <section className="border-y border-border bg-muted/40 px-4 py-10 sm:py-14">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-6 flex items-end justify-between gap-4 sm:mb-8">
+              <div>
+                <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                  {isEn ? "Popular demo packs" : "Packs populaires (démo)"}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+                  {isEn
+                    ? "Example prices in XOF for testing the buying flow."
+                    : "Tarifs indicatifs en XOF pour tester le parcours d’achat."}
+                </p>
+              </div>
+              <Link
+                href={`/${locale}/games`}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-semibold text-blue-600 transition-colors hover:bg-blue-50 hover:text-blue-700 dark:text-sky-400 dark:hover:bg-blue-500/10"
+              >
+                {t("viewAll")}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+              {FEATURED_PRODUCTS.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  id={product.id}
+                  name={product.name}
+                  nameEn={product.nameEn}
+                  price={product.price}
+                  currency={product.currency}
+                  image={product.image}
+                  gameSlug={product.gameSlug}
+                  productSlug={product.slug}
+                  locale={locale}
+                  isPopular={product.popular}
+                  deliveryType={product.deliveryType}
+                />
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section className="px-4 py-10 sm:py-16">
+          <div className="mx-auto max-w-7xl">
+            <div className="mb-8 text-center">
+              <span className="text-xs font-semibold uppercase tracking-widest text-blue-600 dark:text-sky-400">
+                {isEn ? "Simple & transparent" : "Simple et transparent"}
+              </span>
+              <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                {isEn ? "How FLEX SHOP works" : "Comment fonctionne FLEX SHOP"}
+              </h2>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-3">
+              {steps.map((step) => {
+                const Icon = step.icon;
+                return (
+                  <div key={step.num} className="fs-card relative p-6">
+                    <div className="mb-4 flex items-center justify-between">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-white shadow-md shadow-blue-600/20">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="font-mono text-2xl font-bold text-muted-foreground/30">
+                        {step.num}
+                      </span>
+                    </div>
+                    <h3 className="mb-2 text-base font-bold text-foreground">
+                      {step.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {step.desc}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Trust strip */}
+            <div className="mt-8 grid gap-4 rounded-2xl border border-blue-200/70 bg-blue-50/70 p-6 sm:grid-cols-2 lg:grid-cols-3 dark:border-blue-500/20 dark:bg-blue-500/10">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-sky-400" />
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {isEn ? "No game passwords ever" : "Aucun mot de passe de jeu"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {isEn
+                      ? "Only your Player ID / UID or email is requested."
+                      : "Seuls ton UID ou e-mail sont nécessaires."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-sky-400" />
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {isEn ? "Server-verified flow" : "Validation serveur prévue"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {isEn
+                      ? "No delivery launched before payment confirmation."
+                      : "Aucune livraison sans confirmation de paiement."}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3">
+                <Headphones className="mt-0.5 h-5 w-5 shrink-0 text-blue-600 dark:text-sky-400" />
+                <div>
+                  <p className="text-sm font-semibold text-foreground">
+                    {isEn ? "Bilingual support FR/EN" : "Support bilingue FR/EN"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {isEn
+                      ? "FAQ, ticket tracking and AI assistant (demo)."
+                      : "FAQ, tickets et assistant IA (mode démo)."}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </MotionConfig>
   );
 }

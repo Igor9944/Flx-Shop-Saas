@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface FAQItemProps {
   question: string;
@@ -12,23 +13,31 @@ export default function FAQItem({ question, answer }: FAQItemProps) {
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="bg-white dark:bg-slate-800 rounded-xl border border-border shadow-sm overflow-hidden">
-      <div
-        className="flex items-center justify-between px-6 py-4 cursor-pointer group"
+    <div
+      className={cn(
+        "fs-card overflow-hidden transition-colors",
+        open && "border-blue-300 dark:border-blue-500/40"
+      )}
+    >
+      <button
+        type="button"
+        className="group flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+        aria-expanded={open}
         onClick={() => setOpen((prev) => !prev)}
       >
-        <span className="text-lg font-medium text-slate-900 dark:text-slate-100">
+        <span className="text-base font-semibold text-foreground">
           {question}
         </span>
-        {open ? (
-          <ChevronUp className="w-5 h-5 text-slate-400 transition-colors" />
-        ) : (
-          <ChevronDown className="w-5 h-5 text-slate-400 group-hover:text-orange-500 transition-colors" />
-        )}
-      </div>
+        <ChevronDown
+          className={cn(
+            "h-5 w-5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:text-blue-600 dark:group-hover:text-sky-400",
+            open && "rotate-180 text-blue-600 dark:text-sky-400"
+          )}
+        />
+      </button>
       {open && (
-        <div className="px-6 pb-4 border-t border-border">
-          <p className="text-slate-600 dark:text-slate-400 leading-relaxed">{answer}</p>
+        <div className="border-t border-border bg-muted/30 px-5 py-4">
+          <p className="text-sm leading-relaxed text-muted-foreground">{answer}</p>
         </div>
       )}
     </div>

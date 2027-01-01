@@ -18,6 +18,7 @@ export interface LookupResult {
   game: string;
   found: boolean;
   confirmed: boolean;
+  error?: "not_configured" | "unsupported_region" | "not_found" | "provider_error";
   providerReference?: string;
 }
 

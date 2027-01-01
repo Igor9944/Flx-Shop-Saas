@@ -5,17 +5,15 @@ import type { LookupAdapter, LookupProviderConfig } from "./adapter";
 import { FreeFireLookupAdapter } from "./freefire-adapter";
 
 export function createLookupAdapter(provider: string): LookupAdapter {
+  if (provider !== "free-fire" && provider !== "freefire" && provider !== "garena") {
+    throw new Error(`Unsupported lookup provider: ${provider}`);
+  }
+
   const config: LookupProviderConfig = {
-    provider,
-    apiKey: process.env[`${provider.toUpperCase()}_LOOKUP_API_KEY`],
-    baseUrl: process.env[`${provider.toUpperCase()}_LOOKUP_BASE_URL`],
+    provider: "free-fire",
+    apiKey: process.env.FREEFIRE_LOOKUP_API_KEY,
+    baseUrl: process.env.FREEFIRE_LOOKUP_BASE_URL ?? "https://freefireapi.cv",
   };
 
-  switch (provider) {
-    case "freefire":
-    case "garena":
-      return new FreeFireLookupAdapter(config);
-    default:
-      return new FreeFireLookupAdapter(config);
-  }
+  return new FreeFireLookupAdapter(config);
 }

@@ -1,5 +1,5 @@
 /**
- * FLEX SHOP — Middleware
+ * FLEX SHOP — Request proxy
  *
  * - Auth: refresh Supabase auth cookies so sessions persist across navigation.
  * - i18n: locale detection (cookie > browser accept-language > default FR).
@@ -7,7 +7,6 @@
  */
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 
 const DEFAULT_LOCALE = "fr";
 const SUPPORTED_LOCALES = ["fr", "en"];
@@ -26,12 +25,18 @@ function getLocale(request: NextRequest): string {
 }
 
 function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATH_PREFIXES.some((p) => pathname.startsWith(p)) || pathname.startsWith("/auth");
+  return PUBLIC_PATH_PREFIXES.some((p) => pathname.startsWith(p));
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const response = NextResponse.next();
-  const locale = getLocale(request);
+  const pathname = request.nextUrl.pathname;
+  const pathLocale = SUPPORTED_LOCALES.find(
+    (supportedLocale) =>
+      pathname === `/${supportedLocale}` ||
+      pathname.startsWith(`/${supportedLocale}/`)
+  );
+  const locale = pathLocale ?? getLocale(request);
 
   // Set locale cookie if missing/different
   if (!request.cookies.has("NEXT_LOCALE") || request.cookies.get("NEXT_LOCALE")?.value !== locale) {
@@ -68,7 +73,6 @@ export async function middleware(request: NextRequest) {
   }
 
   // Localized routing: strip/add prefix so next-intl matches
-  const pathname = request.nextUrl.pathname;
   if (!isPublicPath(pathname)) {
     const hasLocale = SUPPORTED_LOCALES.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`));
     if (!hasLocale) {

@@ -18,6 +18,10 @@ export class TestPaymentAdapter implements PaymentAdapter {
   readonly config: PaymentProviderConfig;
 
   constructor(config: PaymentProviderConfig) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("TestPaymentAdapter cannot be used in production.");
+    }
+
     this.config = {
       ...config,
       environment: "sandbox",

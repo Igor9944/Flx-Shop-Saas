@@ -1,5 +1,3 @@
-"use client";
-
 /**
  * FLEX SHOP — Locale layout
  *
@@ -9,7 +7,10 @@
  */
 import { NextIntlClientProvider } from "next-intl";
 import { notFound } from "next/navigation";
-import { Locale, locales } from "@/i18n";
+import { type Locale, locales } from "@/i18n";
+import { Navbar } from "@/components/navigation/navbar";
+import { MobileBottomNav } from "@/components/navigation/mobile-bottom-nav";
+import { Footer } from "@/components/layout/footer";
 
 import messagesFr from "@/messages/fr.json";
 import messagesEn from "@/messages/en.json";
@@ -34,7 +35,18 @@ export default async function LocaleLayout({
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages[locale]}>
-      {children}
+      <div
+        role="status"
+        className="border-b border-blue-200/80 bg-blue-50/90 px-4 py-1.5 text-center text-[11px] font-medium text-blue-900 dark:border-blue-500/20 dark:bg-blue-950/60 dark:text-sky-200 sm:text-xs"
+      >
+        {locale === "en"
+          ? "Demo mode: indicative prices only — real payments and delivery are not active yet."
+          : "Mode démo : prix indicatifs — paiements et livraisons réels non activés."}
+      </div>
+      <Navbar locale={locale} />
+      <div className="flex flex-1 flex-col">{children}</div>
+      <Footer locale={locale} />
+      <MobileBottomNav locale={locale} />
     </NextIntlClientProvider>
   );
 }

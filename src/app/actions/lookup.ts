@@ -8,32 +8,42 @@
  */
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
-import { cookies } from "next/headers";
 import { z } from "zod";
 import { createLookupAdapter } from "@/lib/providers/lookup/factory";
 
 const lookupSchema = z.object({
-  uid: z.string().min(1, "L'UID joueur est requis."),
-  gameId: z.string().uuid("ID de jeu invalide."),
-  server: z.string().optional(),
+  uid: z.string().trim().regex(/^\d{4,20}$/, "UID invalide."),
+  gameSlug: z.literal("free-fire"),
+  region: z.string().trim().min(1, "Région requise."),
 });
 
 export type LookupInput = z.infer<typeof lookupSchema>;
 
 interface ActionResult<T = null> {
   success: boolean;
-  error?: string;
+  error?: LookupError;
   data?: T;
 }
 
 export interface LookupData {
   uid: string;
   nickname: string;
-  server?: string;
+  server: string;
   game: string;
   found: boolean;
   confirmed: boolean;
 }
+
+export type LookupError =
+  | "INVALID_INPUT"
+  | "SERVICE_NOT_CONFIGURED"
+  | "AUTH_REQUIRED"
+  | "GAME_NOT_FOUND"
+  | "DATABASE_ERROR"
+  | "PLAYER_NOT_FOUND"
+  | "UNSUPPORTED_REGION"
+  | "PROVIDER_ERROR"
+  | "AUDIT_FAILED";
 
 /**
  * Look up a player UID via external API.
@@ -45,11 +55,23 @@ export async function lookupPlayerAction(
   if (!validated.success) {
     return {
       success: false,
-      error: (validated.error as any)?.issues?.[0]?.message ?? "Erreur de validation.",
+      error: "INVALID_INPUT",
     };
   }
 
-  const { uid, gameId, server } = validated.data;
+  if (
+    !process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    !process.env.SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    return {
+      success: false,
+      error: "SERVICE_NOT_CONFIGURED",
+    };
+  }
+
+  const { uid, gameSlug } = validated.data;
+  const region = validated.data.region.toUpperCase();
   const supabase = await createServerClient();
   const service = createServiceClient();
 
@@ -58,45 +80,63 @@ export async function lookupPlayerAction(
     error: authError,
   } = await supabase.auth.getUser();
   if (authError || !user) {
-    return { success: false, error: "Non authentifié." };
+    return { success: false, error: "AUTH_REQUIRED" };
   }
 
-  // Fetch game
   const { data: game, error: gameError } = await service
     .from("games")
-    .select("slug")
-    .eq("id", gameId)
+    .select("id")
+    .eq("slug", gameSlug)
     .maybeSingle();
 
-  if (gameError || !game) {
-    return { success: false, error: "Jeu introuvable." };
+  if (gameError) {
+    return { success: false, error: "DATABASE_ERROR" };
+  }
+  if (!game) {
+    return { success: false, error: "GAME_NOT_FOUND" };
   }
 
-  // Lookup via external adapter
-  const adapter = createLookupAdapter("freefire");
-  const result = await adapter.lookup(uid, game.slug, server);
+  const adapter = createLookupAdapter(gameSlug);
+  if (adapter.isTestMode()) {
+    return { success: false, error: "SERVICE_NOT_CONFIGURED" };
+  }
 
-  // Store lookup result for audit
-  await service.from("player_lookups").insert({
+  const result = await adapter.lookup(uid, gameSlug, region);
+
+  const { error: auditError } = await service.from("player_lookups").insert({
     customer_id: user.id,
     provider_id: null,
-    game_id: gameId,
+    game_id: game.id,
     uid,
-    server: server ?? null,
+    server: region,
     returned_nickname: result.nickname ?? null,
     result: result.found ? "found" : "not_found",
     confirmed: result.confirmed,
   });
+
+  if (auditError) {
+    return { success: false, error: "AUDIT_FAILED" };
+  }
+
+  if (!result.found) {
+    const error: LookupError =
+      result.error === "not_found"
+        ? "PLAYER_NOT_FOUND"
+        : result.error === "unsupported_region"
+          ? "UNSUPPORTED_REGION"
+          : "PROVIDER_ERROR";
+    return { success: false, error };
+  }
 
   return {
     success: true,
     data: {
       uid: result.uid,
       nickname: result.nickname,
-      server: result.server ?? undefined,
+      server: result.server ?? region,
       game: result.game,
       found: result.found,
-      confirmed: result.confirmed,
+      confirmed: false,
     },
   };
 }

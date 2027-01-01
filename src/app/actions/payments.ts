@@ -3,9 +3,8 @@
 /**
  * FLEX SHOP — Payment server actions
  *
- * Payment initiation and confirmation are server-side only.
- * A browser return is NEVER treated as proof of payment — only verified
- * webhooks from the payment provider can transition a payment to SUCCEEDED.
+ * Real payment confirmation is restricted to verified webhooks calling
+ * confirmPaymentInternal (not exposed as a client-callable Server Action).
  */
 import { createServerClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
@@ -34,9 +33,17 @@ export interface PaymentInitiationResult {
   testMode: boolean;
 }
 
+function isSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
+      process.env.SUPABASE_SERVICE_ROLE_KEY
+  );
+}
+
 /**
  * Initiate a payment for an order. Creates a payment record in PENDING status
- * and returns the provider checkout URL (or test-mode info).
+ * and returns the development-only test checkout URL.
  */
 export async function initiatePaymentAction(
   input: InitiatePaymentInput
@@ -45,11 +52,30 @@ export async function initiatePaymentAction(
   if (!validated.success) {
     return {
       success: false,
-      error: (validated.error as any)?.issues?.[0]?.message ?? "Erreur de validation.",
+      error: validated.error.issues[0]?.message ?? "Erreur de validation.",
     };
   }
 
   const { orderId, provider, method, idempotencyKey } = validated.data;
+  if (provider !== "test") {
+    return {
+      success: false,
+      error: "Ce fournisseur de paiement n'est pas encore activé.",
+    };
+  }
+  if (process.env.NODE_ENV === "production") {
+    return {
+      success: false,
+      error: "Le paiement de test est désactivé en production.",
+    };
+  }
+  if (!isSupabaseConfigured()) {
+    return {
+      success: false,
+      error: "Supabase n'est pas configuré dans cet environnement.",
+    };
+  }
+
   const supabase = await createServerClient();
   const service = createServiceClient();
 
@@ -61,7 +87,6 @@ export async function initiatePaymentAction(
     return { success: false, error: "Non authentifié." };
   }
 
-  // Check idempotency for payment
   const { data: existingKey } = await service
     .from("idempotency_keys")
     .select("resource_id, scope")
@@ -87,7 +112,6 @@ export async function initiatePaymentAction(
     }
   }
 
-  // Fetch order
   const { data: order, error: orderError } = await service
     .from("orders")
     .select("*, order_items(*, price_versions(*))")
@@ -99,20 +123,18 @@ export async function initiatePaymentAction(
     return { success: false, error: "Commande introuvable." };
   }
 
-  if ((order as any).status !== "DRAFT" && (order as any).status !== "PENDING_PAYMENT") {
+  const currentStatus = (order as { status?: string }).status;
+  if (currentStatus !== "DRAFT" && currentStatus !== "PENDING_PAYMENT") {
     return {
       success: false,
-      error: `La commande est déjà dans l'état ${(order as any).status}.`,
+      error: `La commande est déjà dans l'état ${currentStatus}.`,
     };
   }
 
-  const totalAmount = (order as any).snapshot?.totalAmount ?? 0;
-  const currency = (order as any).snapshot?.currency ?? "XOF";
+  const snapshot = (order as { snapshot?: { totalAmount?: number; currency?: string } }).snapshot;
+  const totalAmount = snapshot?.totalAmount ?? 0;
+  const currency = snapshot?.currency ?? "XOF";
 
-  // Determine test mode — no real credentials configured = test mode
-  const testMode = !process.env[`${provider.toUpperCase()}_SECRET_KEY`];
-
-  // Create payment record (PENDING)
   const { data: payment, error: paymentError } = await service
     .from("payments")
     .insert({
@@ -128,16 +150,17 @@ export async function initiatePaymentAction(
     .maybeSingle();
 
   if (paymentError || !payment) {
-    return { success: false, error: paymentError?.message ?? "Erreur de création du paiement." };
+    return {
+      success: false,
+      error: paymentError?.message ?? "Erreur de création du paiement.",
+    };
   }
 
-  // Update order status
   await service
     .from("orders")
     .update({ status: "PENDING_PAYMENT" })
     .eq("id", orderId);
 
-  // Record idempotency key
   await service.from("idempotency_keys").insert({
     key: idempotencyKey,
     scope: "payment",
@@ -145,26 +168,9 @@ export async function initiatePaymentAction(
     expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
   });
 
-  // Build provider-specific checkout URL (test mode returns a mock URL)
-  let checkoutUrl: string | undefined;
-  let providerReference: string | undefined;
-
-  if (testMode) {
-    providerReference = `test_${payment.id}`;
-    checkoutUrl = `/api/payments/test-checkout?paymentId=${payment.id}`;
-  } else {
-    switch (provider) {
-      case "cinetpay":
-        checkoutUrl = `https://api.cinetpay.com/payment/init?ref=${payment.id}`;
-        break;
-      case "paygate":
-        checkoutUrl = `https://api.paygate.co/pay?ref=${payment.id}`;
-        break;
-      case "mixx":
-        checkoutUrl = `https://api.mixx.tg/checkout?ref=${payment.id}`;
-        break;
-    }
-  }
+  const providerReference = `test_${payment.id}`;
+  const locale = (await cookies()).get("NEXT_LOCALE")?.value === "en" ? "en" : "fr";
+  const checkoutUrl = `/api/payments/test-checkout?paymentId=${payment.id}&locale=${locale}`;
 
   return {
     success: true,
@@ -172,77 +178,7 @@ export async function initiatePaymentAction(
       paymentId: payment.id,
       checkoutUrl,
       providerReference,
-      testMode,
+      testMode: true,
     },
   };
 }
-
-/**
- * Confirm a payment server-side. This is called ONLY by verified webhooks,
- * never by the browser. Returns the order ID if payment was confirmed.
- */
-export async function confirmPaymentAction({
-  paymentId,
-  providerReference,
-  status,
-}: {
-  paymentId: string;
-  providerReference: string;
-  status: "SUCCEEDED" | "FAILED";
-}): Promise<{ success: boolean; orderId?: string; error?: string }> {
-  const service = createServiceClient();
-
-  // Fetch payment
-  const { data: payment, error } = await service
-    .from("payments")
-    .select("*, orders(*)")
-    .eq("id", paymentId)
-    .maybeSingle();
-
-  if (error || !payment) {
-    return { success: false, error: "Paiement introuvable." };
-  }
-
-  // Idempotency: don't process same event twice
-  if (payment.status === "SUCCEEDED" || payment.status === "FAILED") {
-    return { success: true, orderId: payment.order_id };
-  }
-
-  // Update payment
-  const updateData: any = {
-    status,
-    provider_reference: providerReference,
-  };
-  if (status === "SUCCEEDED") {
-    updateData.succeeded_at = new Date().toISOString();
-  }
-
-  const { error: updateError } = await service
-    .from("payments")
-    .update(updateData)
-    .eq("id", paymentId);
-
-  if (updateError) {
-    return { success: false, error: updateError.message };
-  }
-
-  // If succeeded, update order and queue fulfillment
-  if (status === "SUCCEEDED") {
-    await service
-      .from("orders")
-      .update({ status: "PAID" })
-      .eq("id", payment.order_id);
-
-    // Queue fulfillment job
-    const idempotencyKey = `fulfill_${payment.id}`;
-    await service.from("fulfillment_jobs").insert({
-      order_id: payment.order_id,
-      provider_id: null,
-      status: "QUEUED",
-      idempotency_key: idempotencyKey,
-    });
-  }
-
-  return { success: true, orderId: payment.order_id };
-}
-

@@ -3,12 +3,12 @@
  * Server component (protected by admin layout).
  */
 import { getTranslations } from "@/i18n/server";
-import { ArrowRight, Package, Truck, Clock, CheckCircle } from "lucide-react";
+import { Package, Clock, CheckCircle2 } from "lucide-react";
 
 const JOBS = [
-  { id: "FF-1001", product: "Free Fire - 319 Diamants", uid: "123456789", status: "completed" },
-  { id: "FF-1002", product: "PUBG Mobile - 60 UC", uid: "987654321", status: "in_progress" },
-  { id: "FF-1003", product: "Fortnite - 1000 V-Bucks", uid: "555666777", status: "pending" },
+  { id: "JOB-1001", orderRef: "FLEX-1001", product: "Free Fire - 1060 Diamants", uid: "123456789", status: "completed" as const },
+  { id: "JOB-1002", orderRef: "FLEX-1002", product: "Fortnite - 1000 V-Bucks", uid: "Email code", status: "in_progress" as const },
+  { id: "JOB-1003", orderRef: "FLEX-1003", product: "Free Fire - 319 Diamants", uid: "555666777", status: "pending" as const },
 ];
 
 export async function generateStaticParams() {
@@ -26,85 +26,81 @@ export default async function AdminFulfillmentPage({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+      <h2 className="text-xl font-bold text-foreground">
         {t("admin.fulfillmentTitle")}
       </h2>
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-border shadow-sm overflow-hidden">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="bg-slate-50 dark:bg-slate-700/50 border-b border-border">
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("common.action")}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {isFr ? "Produit" : "Product"}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {isFr ? "ID joueur" : "Player UID"}
-              </th>
-              <th className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-400">
-                {t("common.status")}
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {JOBS.map((job) => {
-              const badgeClass =
-                job.status === "completed"
-                  ? "text-green-500 bg-green-100 dark:bg-green-900/20"
-                  : job.status === "in_progress"
-                  ? "text-orange-500 bg-orange-100 dark:bg-orange-900/20"
-                  : "text-yellow-500 bg-yellow-100 dark:bg-yellow-900/20";
-              return (
-                <tr
-                  key={job.id}
-                  className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors"
-                >
-                  <td className="px-6 py-4">
-                    <div className="text-sm font-medium text-slate-900 dark:text-slate-100">
+
+      <div className="fs-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead>
+              <tr className="border-b border-border bg-muted/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <th className="px-6 py-3.5">Job</th>
+                <th className="px-6 py-3.5">{isFr ? "Commande" : "Order"}</th>
+                <th className="px-6 py-3.5">{isFr ? "Produit" : "Product"}</th>
+                <th className="px-6 py-3.5">{isFr ? "Cible / UID" : "Target / UID"}</th>
+                <th className="px-6 py-3.5 text-right">{t("common.status")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border text-sm">
+              {JOBS.map((job) => {
+                const badgeClass =
+                  job.status === "completed"
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30"
+                    : job.status === "in_progress"
+                      ? "bg-blue-50 text-blue-700 ring-1 ring-blue-200 dark:bg-blue-500/15 dark:text-sky-300 dark:ring-blue-500/30"
+                      : "bg-amber-50 text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:ring-amber-500/30";
+                return (
+                  <tr key={job.id} className="transition-colors hover:bg-muted/40">
+                    <td className="px-6 py-4 font-mono font-semibold text-foreground">
                       {job.id}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">
-                    {job.product}
-                  </td>
-                  <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400 font-mono">
-                    {job.uid}
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium ${badgeClass}`}>
-                      {job.status === "completed" ? (
-                        <CheckCircle className="w-3 h-3 shrink-0" />
-                      ) : job.status === "in_progress" ? (
-                        <Clock className="w-3 h-3 shrink-0" />
-                      ) : (
-                        <Package className="w-3 h-3 shrink-0" />
-                      )}
-                      {isFr
-                        ? job.status === "completed"
-                          ? "Livrée"
-                          : job.status === "in_progress"
-                          ? "En cours"
-                          : "En attente"
-                        : job.status === "completed"
-                          ? "Delivered"
-                          : job.status === "in_progress"
-                          ? "In progress"
-                          : "Pending"}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                    </td>
+                    <td className="px-6 py-4 font-mono text-muted-foreground">
+                      {job.orderRef}
+                    </td>
+                    <td className="px-6 py-4 font-medium text-foreground">
+                      {job.product}
+                    </td>
+                    <td className="px-6 py-4 font-mono text-muted-foreground">
+                      {job.uid}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}
+                      >
+                        {job.status === "completed" ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        ) : job.status === "in_progress" ? (
+                          <Clock className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <Package className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        {isFr
+                          ? job.status === "completed"
+                            ? "Livrée"
+                            : job.status === "in_progress"
+                              ? "En cours"
+                              : "En attente"
+                          : job.status === "completed"
+                            ? "Delivered"
+                            : job.status === "in_progress"
+                              ? "In progress"
+                              : "Pending"}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <div className="text-sm text-slate-500 dark:text-slate-400">
-        Les tâches d'exécution sont créées uniquement après confirmation
-        serveur du paiement (jamais depuis le navigateur) et traitées par les
-        adaptateurs de fournisseur en mode test jusqu'à configuration des
-        identifiants réels.
-      </div>
+
+      <p className="text-xs text-muted-foreground">
+        {isFr
+          ? "Les tâches d'exécution sont créées uniquement après confirmation serveur du paiement et traitées de manière idempotente."
+          : "Fulfillment jobs are created only after server-side payment confirmation and processed idempotently."}
+      </p>
     </div>
   );
 }

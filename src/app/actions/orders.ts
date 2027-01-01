@@ -87,18 +87,21 @@ export async function createOrderAction(
   if (existingKey) {
     const { data: existingOrder } = await service
       .from("orders")
-      .select("id, reference, status")
+      .select("id, reference, status, snapshot")
       .eq("id", existingKey.resource_id)
       .maybeSingle();
     if (existingOrder) {
+      const existingSnapshot = existingOrder.snapshot as
+        | { totalAmount?: number; currency?: string }
+        | null;
       return {
         success: true,
         data: {
           id: existingOrder.id,
           reference: existingOrder.reference,
           status: existingOrder.status,
-          total: 0,
-          currency: "XOF",
+          total: existingSnapshot?.totalAmount ?? 0,
+          currency: existingSnapshot?.currency ?? "XOF",
         },
       };
     }

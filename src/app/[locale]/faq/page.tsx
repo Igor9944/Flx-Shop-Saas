@@ -3,45 +3,52 @@
  * Server component
  */
 import { getTranslations } from "@/i18n/server";
-import { Search } from "lucide-react";
-import FAQItem from "./FAQItem";
+import Link from "next/link";
+import { MessageCircle } from "lucide-react";
+import { FAQList } from "./FAQList";
 
 const FAQ_ITEMS = [
   {
-    q: "Comment passer une commande ?",
-    qEn: "How do I place an order?",
-    a: "Choisissez un produit, ajoutez-le au panier, renseignez vos informations joueur, sélectionnez un mode de paiement et validez votre commande.",
-    aEn: "Choose a product, add it to your cart, enter your player information, select a payment method and confirm your order.",
+    q: "Comment créer et vérifier mon compte FLEX SHOP ?",
+    qEn: "How do I create and verify my FLEX SHOP account?",
+    a: "Dans la version finale, vous créez un compte avec votre e-mail et un mot de passe, puis validez le lien reçu par e-mail avant de commander.",
+    aEn: "In the final version, you sign up with your email and password, then confirm your email link before placing orders.",
   },
   {
-    q: "Quels modes de paiement sont acceptés ?",
-    qEn: "What payment methods are accepted?",
-    a: "Nous acceptons Mobile Money (TogoCell, Moov), CinetPay, PayGate, Mixx et les cartes bancaires.",
-    aEn: "We accept Mobile Money (TogoCell, Moov), CinetPay, PayGate, Mixx and bank cards.",
+    q: "Où trouver mon UID Free Fire / PUBG / autre jeu ?",
+    qEn: "Where can I find my Free Fire / PUBG / other game UID?",
+    a: "Ouvrez votre jeu, cliquez sur votre avatar/profil en haut à gauche : votre identifiant numérique (Player ID / UID) s’affiche sous votre pseudo.",
+    aEn: "Open your game and tap your profile avatar in the top-left corner: your numeric Player ID / UID is displayed next to or below your nickname.",
   },
   {
-    q: "Quel est le délai de livraison ?",
-    qEn: "What is the delivery time?",
-    a: "La plupart des produits sont livrés instantanément après confirmation du paiement. Certains peuvent prendre jusqu'à 24 heures.",
-    aEn: "Most products are delivered instantly after payment confirmation. Some may take up to 24 hours.",
+    q: "Demandez-vous le mot de passe de mon compte de jeu ?",
+    qEn: "Do you ever ask for my game account password?",
+    a: "Jamais. FLEX SHOP ne demande que votre identifiant joueur (UID) ou votre adresse e-mail pour les cartes cadeaux.",
+    aEn: "Never. FLEX SHOP only requests your Player ID / UID or your email address for gift cards.",
   },
   {
-    q: "Comment suivre ma commande ?",
-    qEn: "How can I track my order?",
-    a: "Rendez-vous dans la section 'Mes commandes' de votre compte pour voir le statut en temps réel.",
-    aEn: "Go to 'My Orders' in your account to see the status in real time.",
+    q: "Quels moyens de paiement sont prévus au Togo ?",
+    qEn: "Which payment methods are planned for Togo?",
+    a: "Flooz et Mixx by Yas (ex T-Money) sont les priorités fonctionnelles au Togo. Aucun paiement réel n’est actif dans cette démonstration.",
+    aEn: "Flooz and Mixx by Yas (formerly T-Money) are the launch priorities in Togo. Real payments are not active in this demo.",
   },
   {
-    q: "Puis-je demander un remboursement ?",
-    qEn: "Can I request a refund?",
-    a: "Oui, si la livraison n'a pas été effectuée sous 48h, vous pouvez demander un remboursement depuis votre espace client.",
-    aEn: "Yes, if delivery has not been completed within 48h, you can request a refund from your client area.",
+    q: "Que faire si le pseudo affiché ne correspond pas à mon compte ?",
+    qEn: "What if the displayed nickname does not match my account?",
+    a: "Ne validez jamais le paiement : corrigez votre UID et relancez la vérification. En production, le paiement reste bloqué tant que vous n’avez pas confirmé.",
+    aEn: "Never proceed to payment: correct your UID and verify again. In production, payment stays blocked until you confirm.",
   },
   {
-    q: "Est-ce que mes données sont sécurisées ?",
-    qEn: "Is my data secure?",
-    a: "Oui, toutes les données sont cryptées et nous ne stockons jamais vos informations de paiement.",
-    aEn: "Yes, all data is encrypted and we never store your payment information.",
+    q: "Comment recevoir une carte cadeau par e-mail ?",
+    qEn: "How do I receive a gift card by email?",
+    a: "Après confirmation serveur du paiement, le code chiffré est associé à votre commande et envoyé à votre adresse e-mail vérifiée. Un renvoi restera possible sans racheter un second code.",
+    aEn: "After server-side payment confirmation, the encrypted code is linked to your order and sent to your verified email. Resending will be possible without buying a second code.",
+  },
+  {
+    q: "Est-ce que cette version traite de vraies commandes ?",
+    qEn: "Does this demo process real orders?",
+    a: "Non. Cette interface est une démonstration : les prix en XOF sont indicatifs et les fournisseurs restent à contractualiser.",
+    aEn: "No. This interface is a demo: XOF prices are indicative and suppliers are yet to be contracted.",
   },
 ];
 
@@ -59,34 +66,39 @@ export default async function FAQPage({
   const isFr = locale === "fr";
 
   return (
-    <main className="flex-1 max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-2">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
           {t("faq.title")}
         </h1>
-        <p className="text-slate-600 dark:text-slate-400">
+        <p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
           {t("faq.subtitle")}
         </p>
       </div>
 
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-        <input
-          type="text"
-          placeholder={t("faq.searchPlaceholder")}
-          className="w-full pl-9 pr-4 py-2.5 text-base text-slate-900 bg-transparent border border-slate-300 rounded-lg focus:border-orange-500 focus:ring-1 focus:ring-orange-500 focus:outline-none dark:bg-slate-800 dark:border-slate-600 dark:text-slate-100 transition-colors"
-        />
-      </div>
+      <FAQList
+        locale={locale}
+        items={FAQ_ITEMS.map((item) => ({
+          question: isFr ? item.q : item.qEn,
+          answer: isFr ? item.a : item.aEn,
+        }))}
+      />
 
-      <div className="mt-8 space-y-3">
-        {FAQ_ITEMS.map((item, idx) => (
-          <div
-            key={idx}
-            className="bg-white dark:bg-slate-800 rounded-xl border border-border shadow-sm overflow-hidden"
-          >
-            <FAQItem question={isFr ? item.q : item.qEn} answer={isFr ? item.a : item.aEn} />
-          </div>
-        ))}
+      <div className="fs-card mt-8 flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-base font-bold text-foreground">
+            {isFr ? "Vous n’avez pas trouvé votre réponse ?" : "Didn’t find your answer?"}
+          </h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            {isFr
+              ? "Consultez notre centre d’aide ou l’assistant IA (démo)."
+              : "Visit our support center or try the AI assistant (demo)."}
+          </p>
+        </div>
+        <Link href={`/${locale}/ai/chat`} className="fs-btn-primary shrink-0">
+          <MessageCircle className="h-4 w-4" />
+          {isFr ? "Ouvrir l’assistant" : "Open assistant"}
+        </Link>
       </div>
     </main>
   );

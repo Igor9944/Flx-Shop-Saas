@@ -1,41 +1,25 @@
 /**
  * FLEX SHOP — Not found page for locale routes
  */
-import { getTranslations } from "@/i18n/server";
 import Link from "next/link";
-import { ArrowRight, AlertCircle } from "lucide-react";
+import { ArrowLeft, AlertCircle } from "lucide-react";
 
-export async function generateStaticParams() {
-  return [{ locale: "fr" }, { locale: "en" }];
-}
-
-export default async function NotFound({
-  params,
-}: {
-  params: Promise<{ locale: string }>;
-}) {
-  const paramsData = (await params) ?? {};
-  const { locale } = paramsData;
-  const t = await getTranslations(locale);
-
+export default function NotFound() {
   return (
-    <main className="flex-1 flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] px-4">
-      <div className="text-center">
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 dark:bg-red-900/30 mb-4">
-          <AlertCircle className="w-8 h-8 text-red-600 dark:text-red-400" />
+    <main className="flex flex-1 flex-col items-center justify-center px-4 py-20">
+      <div className="fs-card max-w-md p-8 text-center">
+        <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-sky-400">
+          <AlertCircle className="h-7 w-7" />
         </div>
-        <h1 className="text-3xl font-bold text-slate-900 dark:text-slate-100 mb-2">
-          {t("errors.notFound")}
+        <h1 className="mb-2 text-2xl font-bold text-foreground">
+          Page introuvable / Page not found
         </h1>
-        <p className="text-slate-600 dark:text-slate-400 mb-8">
-          La page que vous recherchez n'existe pas.
+        <p className="mb-6 text-sm text-muted-foreground">
+          La page demandée n’existe pas ou a été déplacée.
         </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 px-6 py-3 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-orange-600 hover:bg-orange-700 transition-colors"
-        >
-          <ArrowRight className="w-4 h-4" />
-          {t("common.home")}
+        <Link href="/fr" className="fs-btn-primary">
+          <ArrowLeft className="h-4 w-4" />
+          Retour à l’accueil
         </Link>
       </div>
     </main>

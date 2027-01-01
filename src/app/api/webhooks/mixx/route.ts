@@ -1,34 +1,8 @@
-/**
- * FLEX SHOP — Mixx webhook endpoint
- * Webhooks are the ONLY source of truth for payment confirmation.
- */
 import { NextResponse } from "next/server";
-import { createServiceClient } from "@/lib/supabase/service";
 
-export async function POST(request: Request) {
-  const service = createServiceClient();
-  const payload = await request.text();
-  const signature = request.headers.get("x-mixx-signature") ?? "";
-  const webhookSecret = process.env.MIXX_WEBHOOK_SECRET;
-
-  if (!webhookSecret) {
-    // Test mode
-    try {
-      const data = JSON.parse(payload);
-      return NextResponse.json({ received: true, testMode: true });
-    } catch {
-      return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-    }
-  }
-
-  if (!signature) {
-    return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
-  }
-
-  try {
-    const data = JSON.parse(payload);
-    return NextResponse.json({ received: true });
-  } catch {
-    return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
-  }
+export async function POST() {
+  return NextResponse.json(
+    { error: "Mixx webhooks are disabled until signature verification is implemented." },
+    { status: 503 }
+  );
 }
