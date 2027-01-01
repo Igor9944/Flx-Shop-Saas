@@ -29,12 +29,12 @@ const ADMIN_MODULES = [
   { key: "payments", labelKey: "admin.payments", icon: CreditCard, href: "/admin/payments", implemented: true },
   { key: "providers", labelKey: "admin.providers", icon: Shield, href: "/admin/providers", implemented: true },
   { key: "fulfillment", labelKey: "admin.fulfillment", icon: Package, href: "/admin/fulfillment", implemented: true },
-  { key: "catalog", labelKey: "admin.products", icon: FileText, href: "/admin/catalog", implemented: false },
-  { key: "games", labelKey: "admin.games", icon: Gamepad2, href: "/admin/games", implemented: false },
-  { key: "users", labelKey: "admin.users", icon: Users, href: "/admin/users", implemented: false },
-  { key: "support", labelKey: "admin.support", icon: Ticket, href: "/admin/support", implemented: false },
-  { key: "analytics", labelKey: "admin.analytics", icon: BarChart3, href: "/admin/analytics", implemented: false },
-  { key: "settings", labelKey: "admin.settings", icon: Settings, href: "/admin/settings", implemented: false },
+  { key: "catalog", labelKey: "admin.products", icon: FileText, href: "/admin/catalog", implemented: true },
+  { key: "games", labelKey: "admin.games", icon: Gamepad2, href: "/admin/games", implemented: true },
+  { key: "users", labelKey: "admin.users", icon: Users, href: "/admin/users", implemented: true },
+  { key: "support", labelKey: "admin.support", icon: Ticket, href: "/admin/support", implemented: true },
+  { key: "analytics", labelKey: "admin.analytics", icon: BarChart3, href: "/admin/analytics", implemented: true },
+  { key: "settings", labelKey: "admin.settings", icon: Settings, href: "/admin/settings", implemented: true },
 ];
 
 export default async function AdminLayout({

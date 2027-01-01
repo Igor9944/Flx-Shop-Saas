@@ -90,7 +90,13 @@
     "action": "Action",
     "viewAll": "Voir tout",
     "amount": "Montant",
-    "status": "Statut"
+    "status": "Statut",
+    "product": "Produit",
+    "type": "Type",
+    "view": "Voir",
+    "payments": "Paiements",
+    "providers": "Fournisseurs",
+    "security": "Sécurité"
   },
   "auth": {
     "login": "Connexion",

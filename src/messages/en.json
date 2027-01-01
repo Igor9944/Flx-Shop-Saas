@@ -90,7 +90,13 @@
     "action": "Action",
     "viewAll": "View all",
     "amount": "Amount",
-    "status": "Status"
+    "status": "Status",
+    "product": "Product",
+    "type": "Type",
+    "view": "View",
+    "payments": "Payments",
+    "providers": "Providers",
+    "security": "Security"
   },
   "auth": {
     "login": "Login",
