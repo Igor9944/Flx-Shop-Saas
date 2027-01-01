@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Globe, ShieldCheck, Headphones, Gamepad2, Zap, Heart, Twitter, Instagram, MessageCircle } from "lucide-react";
+import { Globe, ShieldCheck, Headphones, Gamepad2, Zap, Heart } from "lucide-react";
 import { FlexShopLogo } from "@/components/brand/flex-shop-logo";
 import type { Locale } from "@/i18n";
 
@@ -39,26 +39,6 @@ export function Footer({ locale }: { locale: Locale }) {
               </span>
             </div>
 
-            {/* Social links */}
-            <div className="mt-8 flex gap-3">
-              {[
-                { icon: MessageCircle, href: "#", label: "WhatsApp" },
-                { icon: Instagram, href: "#", label: "Instagram" },
-                { icon: Twitter, href: "#", label: "Twitter" },
-              ].map((social, i) => {
-                const Icon = social.icon;
-                return (
-                  <a
-                    key={i}
-                    href={social.href}
-                    aria-label={social.label}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/5 text-slate-400 transition-all hover:border-blue-500/40 hover:bg-blue-500/10 hover:text-sky-400 hover:scale-110"
-                  >
-                    <Icon className="h-4 w-4" />
-                  </a>
-                );
-              })}
-            </div>
           </div>
 
           {/* Catalog */}
